@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 title = "Проба: обычный дом"
-task = "Обыщите дом вдвоём с ботом и выйдите наружу: там появится счёт."
+task = "Обыщите дом в одиночку и выйдите наружу: там появится счёт."
 place = 0
 run_seed = 17
-bots = 1
+bots = 0
 exact_loot = Dictionary[StringName, int]({
-&"axe": 2
+&"axe": 1
 })
