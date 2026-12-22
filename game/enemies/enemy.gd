@@ -37,6 +37,11 @@ func is_alive() -> bool:
 	return state != State.DEAD and health > 0
 
 
+## Пролетает ли пуля насквозь, не задев врага (призрак). Оружие спрашивает это у хитбокса.
+func lets_through(_is_blessed: bool) -> bool:
+	return false
+
+
 ## Хост: единственный вход для урона. Хитбокс уже записал в info множитель части тела.
 func apply_damage(info: DamageInfo) -> void:
 	if not multiplayer.is_server() or not is_alive():
@@ -62,6 +67,12 @@ func start_night(altar_position: Vector3) -> void:
 		return
 	state = State.HUNTING
 	_on_night_started(altar_position)
+
+
+## Какой из двух смертей умрёт. У всех игроков ответ одинаковый без сообщений по сети:
+## зерно забега и имя ноды у всех совпадают.
+func pick_death() -> int:
+	return absi(hash(name) + RunState.run_seed) % 2
 
 
 ## Сколько здоровья снимет удар. 0 значит, что враг неуязвим к нему (призрак, голем).

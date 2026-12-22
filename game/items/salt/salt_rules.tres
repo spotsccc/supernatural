@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SaltRules" format=3]
+
+[ext_resource type="Script" path="res://game/items/salt/salt_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+radius = 1.5
+hold_time = 8.0
+place_distance = 1.6

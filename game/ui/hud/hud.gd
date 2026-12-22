@@ -143,6 +143,8 @@ func _update_prompt() -> void:
 			_prompt_hint.text = "удерживать — тихо"
 		elif target.hold_time > 0.0:
 			_prompt_hint.text = "удерживать"
+	elif _player.salt_placer.is_held() and _player.can_act():
+		_prompt_hint.text = "ЛКМ — насыпать круг из соли"
 	elif _player.bandager.can_bandage() and _player.vitals.health <= _player.stats.max_health / 2.0:
 		_prompt_hint.text = "[%s] удерживать — перевязаться" % _get_key(&"bandage")
 	_hold_bar.visible = progress > 0.0

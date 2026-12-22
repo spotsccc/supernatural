@@ -81,7 +81,7 @@ func on_damaged(info: DamageInfo) -> void:
 	if not _enemy.is_night_hunter:
 		_hide_check_left = 0.0  # попали с улицы — сразу ищем место получше
 		return
-	for player: Node3D in _active_players():
+	for player: Node3D in get_active_players():
 		if player.name == str(info.attacker_id):
 			target = player
 			_contact_left = RULES.night_calm_time
@@ -124,12 +124,28 @@ func _swing(delta: float) -> void:
 		_mover.face(target.global_position - _enemy.global_position, delta)
 	if _swing_time >= _enemy.stats.attack_windup and not _has_struck:
 		_has_struck = true
-		if is_active(target) and can_reach(target) and target.has_method(&"apply_damage"):
-			var direction: Vector3 = (target.global_position - _enemy.global_position).normalized()
-			target.call(&"apply_damage", DamageInfo.create(
-				_enemy.stats.attack_damage, DamageInfo.Source.ENEMY, _body_of(target), direction))
+		_enemy.strike(target)
 	if _swing_time >= _enemy.stats.attack_time:
 		_swing_time = -1.0
+
+
+func is_swinging() -> bool:
+	return _swing_time >= 0.0
+
+
+## Ночь: дошёл до своей точки, рядом никого.
+func has_arrived() -> bool:
+	return _enemy.is_night_hunter and target == null \
+		and _distance_flat(_night_goal) <= RULES.altar_stop_distance + 0.1
+
+
+## Удар по одной цели. Сила берётся из чисел врага.
+func hit(player: Node3D) -> void:
+	if not player.has_method(&"apply_damage"):
+		return
+	var direction: Vector3 = (player.global_position - _enemy.global_position).normalized()
+	player.call(&"apply_damage", DamageInfo.create(
+		_enemy.stats.attack_damage, DamageInfo.Source.ENEMY, _body_of(player), direction))
 
 
 # --- День ---
@@ -138,7 +154,7 @@ func _think_day(delta: float) -> void:
 	var home: House = _enemy.get_home()
 	var inside: Array[Node3D] = []
 	var outside: Array[Node3D] = []
-	for player: Node3D in _active_players():
+	for player: Node3D in get_active_players():
 		if home != null and home.contains(_body_of(player)):
 			inside.append(player)
 		elif _enemy.global_position.distance_to(player.global_position) <= RULES.outside_sight:
@@ -171,7 +187,7 @@ func _hide(home: House, delta: float) -> void:
 	if _is_hiding and _hide_check_left > 0.0:
 		return
 	_hide_check_left = HIDE_CHECK_TIME
-	var watchers: Array[Node3D] = _active_players()
+	var watchers: Array[Node3D] = get_active_players()
 	if _is_hiding and not _is_seen(_goal, watchers):
 		return
 	_is_hiding = true
@@ -197,7 +213,7 @@ func _find_hiding_place(home: House, watchers: Array[Node3D]) -> Vector3:
 
 
 func _list_places(home: House) -> Array[Vector3]:
-	var map: RID = _enemy.get_world_3d().navigation_map
+	var map: RID = _enemy.get_navigation_map()
 	var has_mesh: bool = EnemyMover.has_mesh(map)
 	var places: Array[Vector3] = []
 	var height: float = home.to_local(_enemy.global_position).y
@@ -255,7 +271,7 @@ func _is_seen(point: Vector3, watchers: Array[Node3D]) -> bool:
 
 func _think_night(delta: float) -> void:
 	_contact_left -= delta
-	var nearest: Node3D = _nearest(_active_players())
+	var nearest: Node3D = _nearest(get_active_players())
 	if nearest != null and _distance_to(nearest) <= RULES.night_aggro_distance:
 		# Далёкого обидчика меняем на того, кто стоит рядом.
 		if not is_active(target) or _distance_to(target) > RULES.night_aggro_distance:
@@ -273,7 +289,13 @@ func _think_night(delta: float) -> void:
 
 # --- Общее ---
 
-func _active_players() -> Array[Node3D]:
+func _distance_flat(point: Vector3) -> float:
+	var offset: Vector3 = point - _enemy.global_position
+	return Vector2(offset.x, offset.z).length()
+
+
+## Все, на кого сейчас можно нападать.
+func get_active_players() -> Array[Node3D]:
 	var players: Array[Node3D] = []
 	for node: Node in _enemy.get_tree().get_nodes_in_group(&"players"):
 		if node is Node3D and is_active(node as Node3D):

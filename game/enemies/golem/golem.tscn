@@ -1,0 +1,296 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/enemies/golem/golem.gd" id="1_wf6jj"]
+[ext_resource type="Resource" path="res://game/enemies/golem/golem_stats.tres" id="2_68ivh"]
+[ext_resource type="PackedScene" path="res://game/enemies/golem/golem.glb" id="3_x57nh"]
+[ext_resource type="Script" path="res://game/enemies/zombie/hitbox.gd" id="4_t8aox"]
+[ext_resource type="Script" path="res://game/enemies/animated_body.gd" id="5_e8ycb"]
+[ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="6_pgqxh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nq6tc"]
+size = Vector3(0.402, 0.48400003, 0.578)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7q8hy"]
+size = Vector3(1.0040001, 0.37, 0.785)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3ayd7"]
+size = Vector3(1.0680001, 1.054, 1.3690001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_souae"]
+size = Vector3(0.757, 0.74300003, 0.739)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_viyin"]
+size = Vector3(0.614, 0.523, 0.623)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rwipj"]
+size = Vector3(0.73700005, 0.883, 0.846)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rli6t"]
+size = Vector3(0.66200006, 0.72700006, 0.725)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c5ept"]
+size = Vector3(0.623, 0.70900005, 0.59400004)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ejsea"]
+size = Vector3(0.66300005, 0.767, 0.66300005)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6yw4r"]
+size = Vector3(0.79700005, 0.93000007, 1.187)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8bs54"]
+size = Vector3(0.50200003, 0.597, 0.546)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2usg0"]
+size = Vector3(0.54, 0.31100002, 0.85)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8j86n"]
+size = Vector3(0.85, 0.97800004, 1.1880001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6o0hv"]
+size = Vector3(0.49400002, 0.63000005, 0.554)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w1j1c"]
+size = Vector3(0.532, 0.31100002, 0.85200006)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_s0pd7"]
+radius = 0.8
+height = 2.7
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_j3c60"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:state")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:is_snuffing")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+
+[node name="Golem" type="AnimatableBody3D" unique_id=1992302184]
+collision_layer = 8
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("1_wf6jj")
+stats = ExtResource("2_68ivh")
+
+[node name="Model" parent="." unique_id=524185076 instance=ExtResource("3_x57nh")]
+
+[node name="Hitbox_Head" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="1" unique_id=854936165]
+bone_name = "Head"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Head" unique_id=607338055]
+transform = Transform3D(0.9989752, -0.033081703, 0.030889172, 0.030889122, 0.9971421, 0.068946175, -0.033081748, -0.06792137, 0.99714214, -0.025241666, 0.22715469, -0.10172879)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Head/Box" unique_id=2139679096]
+shape = SubResource("BoxShape3D_nq6tc")
+
+[node name="Hitbox_Chest" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="2" unique_id=1746564036]
+bone_name = "Spine01"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Chest" unique_id=772989721]
+transform = Transform3D(0.999601, 0.020476766, -0.019454442, -0.019454442, 0.9984907, 0.05136004, 0.020476766, -0.050961073, 0.9984907, -0.051865134, 0.35599786, -0.2935007)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Chest/Box" unique_id=1243449419]
+shape = SubResource("BoxShape3D_7q8hy")
+
+[node name="Hitbox_Stomach" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="3" unique_id=1465005315]
+bone_name = "Spine02"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Stomach" unique_id=583538662]
+transform = Transform3D(0.999601, 0.02047681, -0.019454481, -0.019454483, 0.9984907, 0.051360063, 0.020476809, -0.050961096, 0.9984907, 0.013435936, 0.0068678185, -0.04890808)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_Stomach/Box" unique_id=1078315081]
+shape = SubResource("BoxShape3D_3ayd7")
+
+[node name="Hitbox_LeftUpperArm" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="4" unique_id=499665579]
+bone_name = "LeftArm"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftUpperArm" unique_id=1825868798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085092664, 0.2935242, 0.14168453)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftUpperArm/Box" unique_id=647412638]
+shape = SubResource("BoxShape3D_souae")
+
+[node name="Hitbox_LeftForeArm" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="5" unique_id=897813217]
+bone_name = "LeftForeArm"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftForeArm" unique_id=703626782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.122374535, 0.30858704, 0.10888952)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftForeArm/Box" unique_id=645681575]
+shape = SubResource("BoxShape3D_viyin")
+
+[node name="Hitbox_LeftHand" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="6" unique_id=574482181]
+bone_name = "LeftHand"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftHand" unique_id=1780329952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0015518665, 0.33082438, -0.18363377)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftHand/Box" unique_id=453260142]
+shape = SubResource("BoxShape3D_rwipj")
+
+[node name="Hitbox_RightUpperArm" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="7" unique_id=241500332]
+bone_name = "RightArm"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightUpperArm" unique_id=6987942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.043235958, 0.2973165, -0.011075616)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightUpperArm/Box" unique_id=892257904]
+shape = SubResource("BoxShape3D_rli6t")
+
+[node name="Hitbox_RightForeArm" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="8" unique_id=81331803]
+bone_name = "RightForeArm"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightForeArm" unique_id=1111371832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02593267, 0.30475998, 0.0012970567)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightForeArm/Box" unique_id=1408660879]
+shape = SubResource("BoxShape3D_c5ept")
+
+[node name="Hitbox_RightHand" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="9" unique_id=400409]
+bone_name = "RightHand"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightHand" unique_id=2040530567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13095573, 0.29667482, -0.15131676)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightHand/Box" unique_id=42392919]
+shape = SubResource("BoxShape3D_ejsea")
+
+[node name="Hitbox_LeftThigh" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="10" unique_id=2032271044]
+bone_name = "LeftUpLeg"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftThigh" unique_id=1297246405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.011309177, 0.18644118, 0.0131959915)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 5
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftThigh/Box" unique_id=1357854643]
+shape = SubResource("BoxShape3D_6yw4r")
+
+[node name="Hitbox_LeftShin" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="11" unique_id=262147160]
+bone_name = "LeftLeg"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftShin" unique_id=265020515]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.029998705, 0.28782314, 0.06507462)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 5
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftShin/Box" unique_id=1764788917]
+shape = SubResource("BoxShape3D_8bs54")
+
+[node name="Hitbox_LeftFoot" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="12" unique_id=73111434]
+bone_name = "LeftFoot"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftFoot" unique_id=114712529]
+transform = Transform3D(0.81050247, 0.55295426, 0.19320272, 0.19320258, -0.5637659, 0.8030198, 0.5529543, -0.6135223, -0.5637659, 0.0045279395, 0.20179988, 0.03469996)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 5
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_LeftFoot/Box" unique_id=661004324]
+shape = SubResource("BoxShape3D_2usg0")
+
+[node name="Hitbox_RightThigh" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="13" unique_id=412249404]
+bone_name = "RightUpLeg"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightThigh" unique_id=1160043015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.021427482, 0.2028054, 0.0045077503)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 6
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightThigh/Box" unique_id=725856694]
+shape = SubResource("BoxShape3D_8j86n")
+
+[node name="Hitbox_RightShin" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="14" unique_id=3885737]
+bone_name = "RightLeg"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightShin" unique_id=666187577]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.046074763, 0.2967468, 0.06882193)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 6
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightShin/Box" unique_id=1404443901]
+shape = SubResource("BoxShape3D_6o0hv")
+
+[node name="Hitbox_RightFoot" type="BoneAttachment3D" parent="Model/GolemRig/Skeleton3D" parent_id_path=PackedInt32Array(524185076, 1391886190) index="15" unique_id=1555795271]
+bone_name = "RightFoot"
+
+[node name="Box" type="StaticBody3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightFoot" unique_id=1885429172]
+transform = Transform3D(0.6559442, -0.69696635, -0.28978464, -0.28978464, -0.5870273, 0.75592583, -0.6969663, -0.41187006, -0.5870274, 0.025191955, 0.18199915, -0.0008890182)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_t8aox")
+group = 6
+
+[node name="Shape" type="CollisionShape3D" parent="Model/GolemRig/Skeleton3D/Hitbox_RightFoot/Box" unique_id=1093187154]
+shape = SubResource("BoxShape3D_w1j1c")
+
+[node name="Body" type="Node" parent="." unique_id=2023780883]
+script = ExtResource("5_e8ycb")
+flinch_scale = 0.35
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1731359656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+visible = false
+shape = SubResource("CapsuleShape3D_s0pd7")
+
+[node name="HealthLabel" type="Label3D" parent="." unique_id=1436221910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+visible = false
+billboard = 1
+font_size = 48
+
+[node name="NetworkSync" type="MultiplayerSynchronizer" parent="." unique_id=1839682401]
+root_path = NodePath(".")
+script = ExtResource("6_pgqxh")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="." unique_id=459669870]
+replication_config = SubResource("SceneReplicationConfig_j3c60")
+
+[editable path="Model"]

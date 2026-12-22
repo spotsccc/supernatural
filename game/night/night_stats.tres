@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://game/night/night_stats.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/enemies/zombie/zombie.tscn" id="zombie"]
 [ext_resource type="PackedScene" path="res://game/enemies/ghoul/ghoul.tscn" id="ghoul"]
-[ext_resource type="PackedScene" path="res://game/night/stub/stub_ghost.tscn" id="ghost"]
-[ext_resource type="PackedScene" path="res://game/night/stub/stub_golem.tscn" id="golem"]
+[ext_resource type="PackedScene" path="res://game/enemies/banshee/banshee.tscn" id="ghost"]
+[ext_resource type="PackedScene" path="res://game/enemies/golem/golem.tscn" id="golem"]
 
 [resource]
 script = ExtResource("1")

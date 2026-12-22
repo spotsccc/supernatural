@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var index: int = [KEY_1, KEY_2, KEY_3].find(event.physical_keycode)
+		var index: int = [KEY_1, KEY_2, KEY_3, KEY_4].find(event.physical_keycode)
 		if index >= 0:
 			_play(index + 1)
 
@@ -69,10 +69,15 @@ func _play(scene: int) -> void:
 	_arena = EnemyArena.new()
 	add_child(_arena)
 	await _arena.ready_to_play
+	await _play_scene(scene, _take)
+
+
+## Потомок показывает свои сценки (strong_showcase.gd).
+func _play_scene(scene: int, take: int) -> void:
 	match scene:
-		1: await _play_quiet_kills(_take)
-		2: await _play_chain(_take)
-		3: await _play_ghoul(_take)
+		1: await _play_quiet_kills(take)
+		2: await _play_chain(take)
+		3: await _play_ghoul(take)
 
 
 func _play_quiet_kills(take: int) -> void:
