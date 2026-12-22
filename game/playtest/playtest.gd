@@ -51,7 +51,7 @@ func _ready() -> void:
 	else:
 		RunState.skip_to(RunState.Phase.DUSK)
 	RunState.phase_changed.connect(_on_phase_changed)
-	_label.text = "%s\n%s" % [setup.title, setup.task]
+	_show_text("%s\n%s" % [setup.title, setup.task])
 	# Человека PlayerSpawner создаёт по этому же сигналу и раньше нас.
 	_town.ready.connect(_start, CONNECT_ONE_SHOT)
 
@@ -75,6 +75,7 @@ func _start() -> void:
 	else:
 		_kill_day_enemies()
 	get_tree().create_timer(TASK_TIME, false).timeout.connect(_hide_task)
+	RunLoader.reveal_playtest(_town)
 
 
 func _process(delta: float) -> void:
@@ -143,8 +144,14 @@ func _on_phase_changed(phase: RunState.Phase) -> void:
 		RunState.skip_to.call_deferred(RunState.Phase.WAVE_3)
 
 
+## Подложка у надписи по размеру текста, а сама надпись уменьшаться не умеет.
+func _show_text(text: String) -> void:
+	_label.text = text
+	_label.reset_size()
+
+
 func _hide_task() -> void:
-	_label.text = setup.title
+	_show_text(setup.title)
 
 
 # ---------- Обыск дома ----------
@@ -159,7 +166,7 @@ func _follow_visit(delta: float) -> void:
 		_visit_time += delta
 	if is_inside != _was_inside:
 		_was_inside = is_inside
-		_label.text = setup.title if is_inside else "%s\n%s" % [setup.title, get_report()]
+		_show_text(setup.title if is_inside else "%s\n%s" % [setup.title, get_report()])
 
 
 func get_report() -> String:
