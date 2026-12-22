@@ -60,6 +60,7 @@ func _ready() -> void:
 		await _test_shotgun()
 	if only.is_empty() or "rules" in only:
 		await _test_magazine()
+		await _test_switching()
 		await _test_melee()
 		await _test_chainsaw()
 		await _test_host_checks()
@@ -195,6 +196,18 @@ func _test_magazine() -> void:
 
 
 # --- Ближний бой ---
+
+## Слот меняется посреди кадра, и бот в том же кадре жмёт на спуск: руки должны быть уже новыми.
+func _test_switching() -> void:
+	_hold(&"revolver", 6)
+	await _wait(0.6)
+	_inventory.select(0)
+	_check("сразу после смены в руках кулаки", [_weapon.stats, _weapon.get_loaded()], [Arsenal.FISTS, 1.0])
+	_weapon.try_fire(_weapon.get_parent(), null)
+	_weapon.release_trigger()
+	await _wait(0.6)
+	_check("убранный револьвер не стреляет", _inventory.gun.loaded, 6)
+
 
 func _test_melee() -> void:
 	_hold(&"axe")
