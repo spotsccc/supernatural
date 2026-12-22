@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/props/altar.gd" id="altar"]
+[ext_resource type="Script" path="res://game/night/host_value.gd" id="value"]
+[ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+[ext_resource type="PackedScene" path="res://game/night/props/candle.tscn" id="candle"]
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.46, 0.45, 0.43, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="top"]
+albedo_color = Color(0.58, 0.56, 0.52, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="cloth"]
+albedo_color = Color(0.42, 0.09, 0.09, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="base"]
+material = SubResource("stone")
+size = Vector3(1.9, 0.14, 0.86)
+
+[sub_resource type="BoxMesh" id="body"]
+material = SubResource("stone")
+size = Vector3(1.6, 0.74, 0.62)
+
+[sub_resource type="BoxMesh" id="slab"]
+material = SubResource("top")
+size = Vector3(2, 0.12, 0.9)
+
+[sub_resource type="BoxMesh" id="runner"]
+material = SubResource("cloth")
+size = Vector3(0.7, 0.02, 0.92)
+
+[sub_resource type="BoxMesh" id="drop"]
+material = SubResource("cloth")
+size = Vector3(0.7, 0.5, 0.02)
+
+[sub_resource type="BoxShape3D" id="solid"]
+size = Vector3(2, 1, 0.9)
+
+[node name="Altar" type="Node3D"]
+script = ExtResource("altar")
+stats = ExtResource("stats")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+mesh = SubResource("base")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.51, 0)
+mesh = SubResource("body")
+
+[node name="Slab" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+mesh = SubResource("slab")
+
+[node name="Runner" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("runner")
+
+[node name="Drop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0.46)
+mesh = SubResource("drop")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("solid")
+
+[node name="Candles" type="Node3D" parent="."]
+
+[node name="Candle0" parent="Candles" instance=ExtResource("candle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.01, -0.0)
+
+[node name="Candle1" parent="Candles" instance=ExtResource("candle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 1.01, -0.12)
+
+[node name="Candle2" parent="Candles" instance=ExtResource("candle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.01, -0.24)
+
+[node name="Candle3" parent="Candles" instance=ExtResource("candle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.01, -0.12)
+
+[node name="Candle4" parent="Candles" instance=ExtResource("candle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 1.01, -0.0)
+
+[node name="State" type="Node" parent="."]
+script = ExtResource("value")
