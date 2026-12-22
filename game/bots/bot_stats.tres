@@ -13,6 +13,7 @@ guard_radius = 3.2
 noise_margin = 1.5
 sight_range = 25.0
 chase_distance = 6.0
+golem_chase_distance = 10.0
 danger_distance = 3.0
 reaction_time = 0.35
 turn_speed = 7.0

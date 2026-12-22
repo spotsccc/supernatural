@@ -63,9 +63,16 @@ func get_navigation_map() -> RID:
 	return super()
 
 
+## Хост: замахивается ли голем на место, где стоит точка. margin — запас сверх радиуса удара, в метрах.
+func threatens(point: Vector3, margin: float) -> bool:
+	var offset: Vector3 = point - get_strike_center()
+	return is_alive() and _hunter.is_winding_up() and absf(offset.y) <= 1.5 \
+		and Vector2(offset.x, offset.z).length() <= _get_stats().strike_radius + margin
+
+
 ## Кулаки бьют в землю перед ним, и достаётся всем, кто рядом, а не только цели.
 func strike(_target: Node3D) -> void:
-	var center: Vector3 = _get_strike_center()
+	var center: Vector3 = get_strike_center()
 	for player: Node3D in _hunter.get_active_players():
 		var offset: Vector3 = player.global_position - center
 		if absf(offset.y) > 1.5 or Vector2(offset.x, offset.z).length() > _get_stats().strike_radius:
@@ -126,7 +133,7 @@ func _play_death_wound(point: Vector3, direction: Vector3, hitbox: Hitbox, _is_h
 func _on_attack_shown() -> void:
 	await get_tree().create_timer(stats.attack_windup, false, true).timeout
 	if is_alive():
-		GolemEffects.slam(self, _get_strike_center())
+		GolemEffects.slam(self, get_strike_center())
 		_voice.play_slam()
 		_shake(_get_stats().strike_shake)
 
@@ -171,7 +178,7 @@ func _is_at_altar() -> bool:
 	return is_snuffing
 
 
-func _get_strike_center() -> Vector3:
+func get_strike_center() -> Vector3:
 	return global_position + global_basis.z.normalized() * _get_stats().strike_forward
 
 
