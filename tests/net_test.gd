@@ -31,7 +31,8 @@ func _run_host() -> void:
 	var client: Node3D = _player(multiplayer.get_peers()[0])
 	WorldItemSpawner.drop(get_tree(), ItemStack.create(&"ammo_rifle", 30), client.global_position)
 	await get_tree().create_timer(1.0).timeout
-	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(0)
+	# Последний: до него в городе уже лежит лут.
+	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(-1)
 	item.interact(client, false)
 	_check("лишние патроны остались лежать", item.stack.count, 10)
 	var ghoul: Enemy = (load(GHOUL) as PackedScene).instantiate()
@@ -39,6 +40,8 @@ func _run_host() -> void:
 	ghoul.state = Enemy.State.SLEEPING
 	ghoul.position = client.global_position + Vector3(3.0, 0.0, 0.0)
 	get_tree().current_scene.get_node(^"Enemies").add_child(ghoul)
+	# Клиент успевает увидеть его спящим: колокол будит всех врагов города.
+	await get_tree().create_timer(1.0).timeout
 	RunState.ring_bell()
 	await get_tree().create_timer(1.5).timeout
 	ghoul.apply_damage(DamageInfo.create(
@@ -49,15 +52,17 @@ func _run_host() -> void:
 func _run_client() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check("клиент создан", Network.join_game("127.0.0.1"), OK)
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.has_node(^"Enemies/TestGhoul"))
+	var ghoul: Enemy = get_tree().current_scene.get_node(^"Enemies/TestGhoul")
+	_check("клиент видит спящего врага", ghoul.state, Enemy.State.SLEEPING)
 	await _until(func() -> bool: return RunState.phase == RunState.Phase.WAVE_1)
 	await get_tree().create_timer(0.5).timeout
 	_check("зерно забега пришло", RunState.run_seed != 0, true)
 	var inventory: Inventory = _player(multiplayer.get_unique_id()).get_node(^"Inventory")
 	_check("патроны пришли в карманы", inventory.count_of(&"ammo_rifle"), 20)
-	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(0)
+	# Последний: до него в городе уже лежит лут.
+	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(-1)
 	_check("остаток на земле виден клиенту", item.stack.count, 10)
-	var ghoul: Enemy = get_tree().current_scene.get_node(^"Enemies/TestGhoul")
-	_check("клиент видит спящего врага", ghoul.state, Enemy.State.SLEEPING)
 	await _until(func() -> bool: return ghoul.state == Enemy.State.DEAD)
 	await get_tree().create_timer(0.3).timeout
 	_check("у клиента труп упал", (ghoul.get_node(^"Body") as ZombieBody).is_ragdoll(), true)

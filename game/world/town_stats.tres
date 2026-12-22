@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="TownStats" format=3]
+
+[ext_resource type="Script" path="res://game/world/town_stats.gd" id="1"]
+[ext_resource type="Script" path="res://game/world/loot_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="axe"]
+script = ExtResource("2")
+id = &"axe"
+total = 4
+pile_min = 1
+pile_max = 1
+place = 0
+in_yards = 2
+is_ammo = false
+
+[sub_resource type="Resource" id="chainsaw"]
+script = ExtResource("2")
+id = &"chainsaw"
+total = 1
+pile_min = 1
+pile_max = 1
+place = 2
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="canister"]
+script = ExtResource("2")
+id = &"canister"
+total = 2
+pile_min = 1
+pile_max = 1
+place = 0
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="revolver"]
+script = ExtResource("2")
+id = &"revolver"
+total = 3
+pile_min = 1
+pile_max = 1
+place = 1
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="shotgun"]
+script = ExtResource("2")
+id = &"shotgun"
+total = 2
+pile_min = 1
+pile_max = 1
+place = 0
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="rifle"]
+script = ExtResource("2")
+id = &"rifle"
+total = 2
+pile_min = 1
+pile_max = 1
+place = 3
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="ammo_revolver"]
+script = ExtResource("2")
+id = &"ammo_revolver"
+total = 60
+pile_min = 3
+pile_max = 7
+place = 0
+in_yards = 0
+is_ammo = true
+
+[sub_resource type="Resource" id="ammo_shotgun"]
+script = ExtResource("2")
+id = &"ammo_shotgun"
+total = 12
+pile_min = 2
+pile_max = 3
+place = 0
+in_yards = 0
+is_ammo = true
+
+[sub_resource type="Resource" id="ammo_rifle"]
+script = ExtResource("2")
+id = &"ammo_rifle"
+total = 14
+pile_min = 2
+pile_max = 4
+place = 0
+in_yards = 0
+is_ammo = true
+
+[sub_resource type="Resource" id="bandage"]
+script = ExtResource("2")
+id = &"bandage"
+total = 6
+pile_min = 1
+pile_max = 1
+place = 0
+in_yards = 0
+is_ammo = false
+
+[sub_resource type="Resource" id="salt"]
+script = ExtResource("2")
+id = &"salt"
+total = 3
+pile_min = 1
+pile_max = 1
+place = 0
+in_yards = 0
+is_ammo = false
+
+[resource]
+script = ExtResource("1")
+loot = Array[ExtResource("2")]([SubResource("axe"), SubResource("chainsaw"), SubResource("canister"), SubResource("revolver"), SubResource("shotgun"), SubResource("rifle"), SubResource("ammo_revolver"), SubResource("ammo_shotgun"), SubResource("ammo_rifle"), SubResource("bandage"), SubResource("salt")])
