@@ -6,7 +6,10 @@ extends RefCounted
 
 const RULES: EnemyRules = preload("res://game/enemies/enemy_rules.tres")
 const THINK_TIME: float = 0.2
-const HIDE_ATTEMPTS: int = 30
+## Шаг сетки, по которой ищем укрытие, в метрах.
+const HIDE_STEP: float = 0.7
+## Полширины тела: за углом должен скрыться весь враг, а не только его середина.
+const HIDE_MARGIN: float = 0.45
 const HIDE_CHECK_TIME: float = 1.0
 const EYE_HEIGHT: float = 1.5
 
@@ -175,32 +178,68 @@ func _hide(home: House, delta: float) -> void:
 	_goal = _find_hiding_place(home, watchers)
 
 
-## Пробуем случайные точки дома: важнее всего, чтобы место не просматривалось с улицы.
+## Обходим весь дом по сетке, самые глубокие места первыми, и берём первое, где врага
+## не видно целиком и куда есть дорога. Если такого нет, хватит места, где не видно середины тела.
 func _find_hiding_place(home: House, watchers: Array[Node3D]) -> Vector3:
+	var places: Array[Vector3] = _list_places(home)
+	var scores: Dictionary[Vector3, float] = {}
+	for place: Vector3 in places:
+		scores[place] = _score_place(place, watchers)
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool: return scores[a] < scores[b])
+	for margin: float in [HIDE_MARGIN, 0.0]:
+		for place: Vector3 in places:
+			if not _is_body_seen(place, margin, watchers) and _mover.can_walk_to(place):
+				return place
+	for place: Vector3 in places:
+		if _mover.can_walk_to(place):
+			return place  # спрятаться негде: хотя бы уходим подальше от стрелка
+	return _enemy.global_position
+
+
+func _list_places(home: House) -> Array[Vector3]:
 	var map: RID = _enemy.get_world_3d().navigation_map
-	var best: Vector3 = _enemy.global_position
-	var best_score: float = INF
-	for i: int in HIDE_ATTEMPTS:
-		var local := Vector3(
-			randf_range(home.bounds.position.x, home.bounds.end.x),
-			home.to_local(_enemy.global_position).y,
-			randf_range(home.bounds.position.z, home.bounds.end.z))
-		var point: Vector3 = home.to_global(local)
-		if EnemyMover.has_mesh(map):
-			point = NavigationServer3D.map_get_closest_point(map, point)
-			if not home.contains(point + Vector3.UP * 0.5):
-				continue
-		var score: float = _enemy.global_position.distance_to(point)
-		if _is_seen(point, watchers):
-			score += 1000.0
-		for node: Node in _enemy.get_tree().get_nodes_in_group(Enemy.GROUP):
-			var other: Enemy = node as Enemy
-			if other != _enemy and other.is_alive() and other.global_position.distance_to(point) < 1.2:
-				score += 50.0
-		if score < best_score:
-			best_score = score
-			best = point
-	return best
+	var has_mesh: bool = EnemyMover.has_mesh(map)
+	var places: Array[Vector3] = []
+	var height: float = home.to_local(_enemy.global_position).y
+	# Сдвиг сетки случайный, чтобы враги не вставали каждый раз в одни и те же точки.
+	var x: float = home.bounds.position.x + randf() * HIDE_STEP
+	while x < home.bounds.end.x:
+		var z: float = home.bounds.position.z + randf() * HIDE_STEP
+		while z < home.bounds.end.z:
+			var place: Vector3 = home.to_global(Vector3(x, height, z))
+			if has_mesh:
+				place = NavigationServer3D.map_get_closest_point(map, place)
+			if home.contains(place + Vector3.UP * 0.5) and absf(place.y - _enemy.global_position.y) < 1.0:
+				places.append(place)
+			z += HIDE_STEP
+		x += HIDE_STEP
+	return places
+
+
+## Меньше — лучше: дальше от тех, кто снаружи, ближе идти, не вплотную к другому врагу.
+func _score_place(place: Vector3, watchers: Array[Node3D]) -> float:
+	var score: float = _enemy.global_position.distance_to(place) * 0.5
+	var nearest: float = INF
+	for player: Node3D in watchers:
+		nearest = minf(nearest, player.global_position.distance_to(place))
+	if nearest != INF:
+		score -= nearest
+	for node: Node in _enemy.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var other: Enemy = node as Enemy
+		if other != null and other != _enemy and other.is_alive() and other.global_position.distance_to(place) < 1.2:
+			score += 50.0
+	return score
+
+
+func _is_body_seen(place: Vector3, margin: float, watchers: Array[Node3D]) -> bool:
+	if _is_seen(place, watchers):
+		return true
+	if margin == 0.0:
+		return false
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		if _is_seen(place + side * margin, watchers):
+			return true
+	return false
 
 
 func _is_seen(point: Vector3, watchers: Array[Node3D]) -> bool:

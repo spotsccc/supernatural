@@ -78,6 +78,15 @@ func shift(offset: Vector3, delta: float) -> void:
 	_enemy.global_position = to
 
 
+## Есть ли дорога. Сетка бывает и на крышке сундука, но зайти туда нельзя.
+func can_walk_to(point: Vector3) -> bool:
+	var map: RID = _enemy.get_world_3d().navigation_map
+	if not has_mesh(map):
+		return true
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, _enemy.global_position, point, true)
+	return not path.is_empty() and path[path.size() - 1].distance_to(point) < 0.3
+
+
 static func has_mesh(map: RID) -> bool:
 	return NavigationServer3D.map_get_iteration_id(map) > 0 and not NavigationServer3D.map_get_regions(map).is_empty()
 
