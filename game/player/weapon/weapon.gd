@@ -106,6 +106,8 @@ func _ready() -> void:
 	# Дети готовы раньше игрока, поэтому его переменные ещё пусты.
 	inventory = _player.get_node(^"Inventory") as Inventory
 	inventory.changed.connect(_on_inventory_changed)
+	# Сразу, а не в следующем _process: бот меняет слот и жмёт на спуск в одном кадре.
+	inventory.selected_changed.connect(_refresh_held)
 	_barrel_smoke_timer.timeout.connect(func() -> void: _barrel_smoke.emitting = false)
 	_shown_stage = stage
 	_refresh_held()
@@ -301,9 +303,10 @@ func get_loaded() -> float:
 	var stack: ItemStack = get_held_stack()
 	if stats == null:
 		return 0.0
+	if stack == null:
+		return 1.0
 	# Смотрим на предмет, а не на stats: у пустой пилы там уже параметры дубинки.
-	var kind: WeaponStats.Kind = stats.kind if stack == null else Arsenal.BY_ITEM[stack.id].kind
-	match kind:
+	match Arsenal.BY_ITEM[stack.id].kind:
 		WeaponStats.Kind.GUN: return stack.loaded
 		WeaponStats.Kind.SAW: return stack.fuel
 	return 1.0
