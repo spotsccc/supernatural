@@ -287,6 +287,14 @@ func _test_voices() -> void:
 	_hit(golem, "Chest", REVOLVER, DamageInfo.Source.REVOLVER)
 	voice = golem.find_children("*", "EnemyVoice", true, false)[0]
 	_check("завязшая пуля шлёпает", voice.stream in golem.sounds.absorb, true)
+	var gate := Marker3D.new()
+	gate.add_to_group(&"church_entrance")
+	_arena.add_child(gate)
+	gate.global_position = golem.global_position + Vector3.FORWARD
+	_check("перед воротами голем ещё на улице", golem.is_in_church(), false)
+	gate.global_position = golem.global_position + Vector3.BACK
+	_check("за воротами он в церкви", golem.is_in_church(), true)
+	gate.queue_free()
 
 
 ## Ставим голема у боковой двери: в церковь он всё равно идёт вокруг, через главные ворота.
