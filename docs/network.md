@@ -21,10 +21,12 @@
 
 ## Боты
 
-Подписаться на `Lobby.bot_needed(slot, character)`, он приходит только на хосте.
+Боты подписаны на `Lobby.bot_needed(slot, character)`, он приходит только на хосте.
 
 - `character == null`: забег начался, слот пустой. Тело создаёт `PlayerSpawner.spawn_player(slot.id, slot.index)`.
-- `character != null`: игрок вышел, это его тело с вещами. Пока на сигнал никто не подписан, тело удаляется.
+- `character != null`: игрок вышел, это его тело с вещами. `Player.hand_over_to_bot` у всех меняет его имя и хозяина.
+
+Как ведёт себя бот, описано в [bots.md](bots.md).
 
 ## Steam
 

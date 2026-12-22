@@ -111,6 +111,7 @@ func hand_over_to_bot(new_name: String, new_display_name: String) -> void:
 	display_name = new_display_name
 	set_multiplayer_authority(1)
 	($NetworkSync as NetworkTransformSync).restart()
+	_weapon.release_trigger()  # вышедший мог держать пилу включённой
 	velocity = Vector3.ZERO
 
 

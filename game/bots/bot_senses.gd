@@ -56,9 +56,11 @@ func can_see(point: Vector3) -> bool:
 ## спрашивают о нём часто, а перебирать всё тело дорого.
 static func get_aim_point(enemy: Enemy) -> Vector3:
 	if not enemy.has_meta(AIM_META):
-		enemy.set_meta(AIM_META, _find_chest(enemy))
-	var chest: Node3D = enemy.get_meta(AIM_META)
-	return chest.global_position if chest != null else enemy.global_position + Vector3.UP * BODY_HEIGHT
+		var chest: Node3D = _find_chest(enemy)
+		# Пустое значение в meta не хранится, поэтому без хитбокса запоминаем самого врага.
+		enemy.set_meta(AIM_META, chest if chest != null else enemy as Node3D)
+	var target: Node3D = enemy.get_meta(AIM_META)
+	return target.global_position if target != enemy else enemy.global_position + Vector3.UP * BODY_HEIGHT
 
 
 static func _find_chest(enemy: Enemy) -> Node3D:
