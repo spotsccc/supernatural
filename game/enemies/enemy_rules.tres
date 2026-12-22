@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyRules" format=3]
+
+[ext_resource type="Script" path="res://game/enemies/enemy_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+noise_merge_time = 1.0
+alerted_calm_time = 20.0
+waking_time = 2.0
+hunting_calm_time = 60.0
+door_reach = 1.0
+hide_delay = 5.0
+outside_sight = 15.0
+night_aggro_distance = 5.0
+night_calm_time = 6.0
+altar_stop_distance = 1.6
