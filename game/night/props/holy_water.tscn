@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/props/holy_water.gd" id="holy"]
+[ext_resource type="Script" path="res://game/night/host_value.gd" id="value"]
+[ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+transparency = 1
+albedo_color = Color(0.7, 0.88, 0.9, 0.3)
+roughness = 0.1
+
+[sub_resource type="StandardMaterial3D" id="water"]
+emission_enabled = true
+emission = Color(0.2, 0.6, 0.7, 1)
+emission_energy_multiplier = 0.8
+albedo_color = Color(0.35, 0.75, 0.85, 1)
+roughness = 0.2
+
+[sub_resource type="StandardMaterial3D" id="cork"]
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="bottle"]
+material = SubResource("glass")
+top_radius = 0.05
+bottom_radius = 0.085
+height = 0.2
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="neck"]
+material = SubResource("glass")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.07
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="fill"]
+material = SubResource("water")
+top_radius = 0.05
+bottom_radius = 0.075
+height = 0.14
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="plug"]
+material = SubResource("cork")
+top_radius = 0.03
+bottom_radius = 0.026
+height = 0.05
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(0.34, 0.45, 0.34)
+
+[node name="HolyWater" type="Area3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("holy")
+stats = ExtResource("stats")
+
+[node name="Reach" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+shape = SubResource("reach")
+
+[node name="Bottle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("bottle")
+
+[node name="Neck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.235, 0)
+mesh = SubResource("neck")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("fill")
+
+[node name="Cork" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+mesh = SubResource("plug")
+
+[node name="IsEmpty" type="Node" parent="."]
+script = ExtResource("value")

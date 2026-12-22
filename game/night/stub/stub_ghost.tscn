@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/stub/stub_enemy.gd" id="enemy"]
+[ext_resource type="Script" path="res://game/enemies/enemy_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="netsync"]
+
+[sub_resource type="Resource" id="numbers"]
+script = ExtResource("stats")
+max_health = 400
+move_speed = 3.5
+attack_damage = 25.0
+attack_interval = 2.0
+attack_range = 1.6
+
+[sub_resource type="StandardMaterial3D" id="skin"]
+transparency = 1
+albedo_color = Color(0.65, 0.9, 0.95, 0.55)
+roughness = 0.9
+
+[sub_resource type="CapsuleMesh" id="mesh"]
+material = SubResource("skin")
+radius = 0.4
+height = 2.0
+radial_segments = 8
+rings = 2
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.4
+height = 2.0
+
+[sub_resource type="SceneReplicationConfig" id="sync"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:state")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="StubGhost" type="AnimatableBody3D"]
+collision_layer = 8
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("enemy")
+stats = SubResource("numbers")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("shape")
+
+[node name="NetworkSync" type="MultiplayerSynchronizer" parent="."]
+script = ExtResource("netsync")
+
+[node name="HealthSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("sync")
