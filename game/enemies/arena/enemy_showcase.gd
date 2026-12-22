@@ -1,6 +1,6 @@
 extends Node3D
-## Показ врагов в учебном доме: три сценки с подписями, игроков изображают капсулы.
-## Запуск: F6, клавиши 1–3 включают сценку заново. Для съёмки номер можно передать после «--»:
+## Показ врагов в учебном доме: четыре сценки с подписями, игроков изображают капсулы.
+## Запуск: F6, клавиши 1–4 включают сценку заново. Для съёмки номер можно передать после «--»:
 ## godot --path . --write-movie out.avi --fixed-fps 30 res://game/enemies/arena/enemy_showcase.tscn -- 1
 
 const S := Enemy.State
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var index: int = [KEY_1, KEY_2, KEY_3].find(event.physical_keycode)
+		var index: int = [KEY_1, KEY_2, KEY_3, KEY_4].find(event.physical_keycode)
 		if index >= 0:
 			_play(index + 1)
 
@@ -73,13 +73,14 @@ func _play(scene: int) -> void:
 		1: await _play_quiet_kills(_take)
 		2: await _play_chain(_take)
 		3: await _play_ghoul(_take)
+		4: await _play_deaths(_take)
 
 
 func _play_quiet_kills(take: int) -> void:
 	_look_from(Vector3(-2.1, 6.4, 3.6), Vector3(-2.1, 0.0, -0.7))
 	var victims: Array[WalkingEnemy] = [
 		_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.4, 0, -2.6), S.SLEEPING, 0.3),
-		_arena.spawn(EnemyArena.ZOMBIE, Vector3(-1.2, 0, -2.8), S.SLEEPING, -0.5),
+		_arena.spawn(EnemyArena.ZOMBIE, Vector3(-1.2, 0, -2.3), S.SLEEPING, -0.5),
 		_arena.spawn(EnemyArena.GHOUL, Vector3(-1.0, 0, 0.6), S.SLEEPING, 0.8)]
 	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.4, 0, 2.0), S.SLEEPING, 1.6)
 	var spots: Array[Vector3] = [Vector3(-2.4, 0, -3.3), Vector3(-0.1, 0, -3.2), Vector3(-0.1, 0, 0.0)]
@@ -101,7 +102,7 @@ func _play_quiet_kills(take: int) -> void:
 
 func _play_chain(take: int) -> void:
 	_look_from(Vector3(-1.4, 9.2, 5.4), Vector3(-1.4, 0.0, 0.9))
-	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.0, 0, -3), S.SLEEPING, 0.3)
+	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.0, 0, -2.4), S.SLEEPING, 0.3)
 	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-1.0, 0, 0.0), S.SLEEPING, 1.4)
 	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-0.6, 0, 2.6), S.SLEEPING, -1.2)
 	var dummy: Dummy = _add_dummy(Vector3(-3.6, 0, -1.4 + 2.0))
@@ -111,7 +112,7 @@ func _play_chain(take: int) -> void:
 	await _wait(3.0)
 	if take != _take:
 		return
-	_caption.text = "Второй шум: один просыпается, кричит и будит остальных"
+	_caption.text = "Второй шум: один просыпается, бросается в погоню и будит остальных"
 	NoiseBus.report(NoiseEvent.Kind.STEP, Vector3(-3.0, 1.0, -1.6))
 	await _wait(2.6)
 	_walk(dummy, [Vector3(-2.5, 0, 3.2), Vector3(-2.5, 0, 6.6)], 4.0)
@@ -127,7 +128,7 @@ func _play_chain(take: int) -> void:
 func _play_ghoul(take: int) -> void:
 	_look_from(Vector3(0.6, 1.5, 13.8), Vector3(0.0, 0.7, 9.0))
 	var dummy: Dummy = _add_dummy(Vector3(2.4, 0, 9.0))
-	_caption.text = "Вурдалак: на четвереньках, петляет (модель пока временная)"
+	_caption.text = "Вурдалак: на четвереньках, петляет"
 	var ghouls: Array[WalkingEnemy] = [
 		_arena.spawn(EnemyArena.GHOUL, Vector3(-9, 0, 8.6), S.HUNTING, 1.5),
 		_arena.spawn(EnemyArena.GHOUL, Vector3(-12, 0, 9.8), S.HUNTING, 1.5)]
@@ -140,6 +141,40 @@ func _play_ghoul(take: int) -> void:
 	await _wait(0.8)
 	_strike(ghouls[1], 25.0, DamageInfo.Source.REVOLVER)
 	await _wait(2.5)
+
+
+func _play_deaths(take: int) -> void:
+	_look_from(Vector3(1.0, 1.9, 14.6), Vector3(1.0, 0.7, 9.0))
+	var dummy: Dummy = _add_dummy(Vector3(4.2, 0, 9.0))
+	var shots: Array[Dictionary] = [
+		{"text": "Револьвер в грудь стоящему", "scene": EnemyArena.ZOMBIE, "from": 1.5, "walks": 0.0, "knock": 0.8},
+		{"text": "Револьвер в спину на ходу", "scene": EnemyArena.ZOMBIE, "from": -3.5, "walks": 1.9, "knock": 0.8, "in_back": true},
+		{"text": "Дробовик вплотную", "scene": EnemyArena.ZOMBIE, "from": 2.6, "walks": 0.0, "knock": 6.0},
+		{"text": "Вурдалак на бегу", "scene": EnemyArena.GHOUL, "from": -7.0, "walks": 1.3, "knock": 0.8},
+		{"text": "Дробовик по вурдалаку", "scene": EnemyArena.GHOUL, "from": 2.6, "walks": 0.0, "knock": 6.0}]
+	for shot: Dictionary in shots:
+		_caption.text = shot["text"]
+		var enemy: WalkingEnemy = _arena.spawn(shot["scene"], Vector3(shot["from"], 0, 9.0), S.HUNTING, PI / 2.0)
+		enemy.stats = enemy.stats.duplicate()
+		enemy.stats.animated_death_share = 1.0  # показываем готовые смерти, а не случай
+		if shot["walks"] > 0.0:
+			enemy.start_night(dummy.position)
+		else:
+			enemy.set_physics_process(false)  # стоит и ждёт выстрела, а не идёт к игроку
+		await _wait(maxf(shot["walks"], 0.8))
+		if take != _take:
+			return
+		var chest: Hitbox = enemy.find_child("Hitbox_Chest", true, false).get_node(^"Box")
+		var direction: Vector3 = (chest.global_position - dummy.position).slide(Vector3.UP).normalized()
+		if shot.has("in_back"):
+			direction = -direction
+		var info := DamageInfo.create(999.0, DamageInfo.Source.REVOLVER, chest.global_position, direction)
+		info.knockback = shot["knock"]
+		chest.apply_damage(info)
+		await _wait(2.8)
+		if take != _take:
+			return
+		enemy.queue_free()
 
 
 func _look_from(from: Vector3, to: Vector3) -> void:

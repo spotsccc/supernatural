@@ -11,6 +11,9 @@ const WALKS: Dictionary = {
 	&"walk_frankenstein": 0.55,
 	&"walk_injured": 0.45,
 }
+## На какой секунде анимации wake зомби уже стоит. Дальше в ней безумный крик на месте, его не показываем:
+## Ivan решил, что зомби растерянно приходит в себя, а кричать может только на бегу.
+const RISEN_AT: float = 2.2
 const KNOCK_RETURN: float = 0.2  # как быстро в режиме съёмки возвращается на свою линию, м/с
 
 ## Режим съёмки: насколько уходит в каждую сторону от точки появления, в метрах. 0 — обычный враг.
@@ -56,9 +59,16 @@ func _physics_process(delta: float) -> void:
 func _create_animator(player: AnimationPlayer, skeleton: Skeleton3D) -> EnemyAnimator:
 	var animator := EnemyAnimator.new(player, skeleton)
 	animator.move_speed = ZombieMoves.HUNT_SPEED
+	animator.scream_at = RISEN_AT
+	animator.is_scream_in_place = false
 	animator.use(&"attack", &"attack_hook")
 	animator.add_built(&"zombie", ZombieMoves.build.bind(player, skeleton))
 	return animator
+
+
+## Сцены съёмки показывают падение от физики, поэтому готовые смерти там не нужны.
+func _choose_death(direction: Vector3, knock: float) -> StringName:
+	return &"" if _is_patrolling() else super(direction, knock)
 
 
 func _is_patrolling() -> bool:

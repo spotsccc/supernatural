@@ -25,8 +25,6 @@ class Pose:
 	var knees := Vector3(0.0, 0.2, 1.0)
 	## Стопы плоско на полу. У лежащего — нет.
 	var flat_feet: bool = true
-	## Ладони лежат на полу пальцами вперёд, а не торчат вниз. Для четверенек.
-	var flat_hands: bool = false
 
 
 var _skeleton: Skeleton3D
@@ -86,8 +84,6 @@ func _solve(pose: Pose) -> void:
 		if pose.hands[i] != Vector3.INF:
 			_reach(side + "Arm", side + "ForeArm", side + "Hand", pose.hands[i] * _scale, pose.elbows)
 			_update_global(_skeleton.find_bone(side + "Hand"))
-			if pose.flat_hands:
-				_flatten_hand(_skeleton.find_bone(side + "Hand"), pose.turn.y)
 		if pose.feet[i] != Vector3.INF:
 			_reach(side + "UpLeg", side + "Leg", side + "Foot", pose.feet[i] * _scale, pose.knees)
 			_update_global(_skeleton.find_bone(side + "Foot"))
@@ -132,13 +128,6 @@ func _aim(bone: int, child: int, point: Vector3) -> void:
 
 func _flatten_foot(foot: int, yaw: float) -> void:
 	_set_global_basis(foot, Basis(Vector3.UP, deg_to_rad(yaw)) * _skeleton.get_bone_global_rest(foot).basis)
-
-
-## Кость кисти у Meshy вытянута вдоль своей оси Y.
-func _flatten_hand(hand: int, yaw: float) -> void:
-	var fingers: Vector3 = _globals[hand].basis.y.normalized()
-	var wanted: Vector3 = Vector3(0.0, -0.3, 1.0).normalized().rotated(Vector3.UP, deg_to_rad(yaw))
-	_set_global_basis(hand, Basis(Quaternion(fingers, wanted)) * _globals[hand].basis)
 
 
 func _set_global_basis(bone: int, basis: Basis) -> void:

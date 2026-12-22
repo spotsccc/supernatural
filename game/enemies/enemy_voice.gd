@@ -3,28 +3,47 @@ extends AudioStreamPlayer3D
 ## Голос врага. Играет у каждого игрока сам, по смене состояния. Звуки берёт из EnemySounds:
 ## пока набор не задан или список пуст, враг молчит.
 
+## Пауза между вдохами спящего и между рыками настороженного, от и до, с.
+const BREATH_PAUSE := Vector2(0.2, 0.7)
+const GROWL_PAUSE := Vector2(1.5, 3.5)
+
 var sounds: EnemySounds
 
 var _loop: Array[AudioStream] = []  # что повторять, пока враг спит или ворочается
+var _pause: Vector2 = BREATH_PAUSE
+var _pause_timer := Timer.new()
+var _breath: Array[AudioStream] = []  # свой храп у каждого, чтобы дом не дышал хором
 
 
 func _ready() -> void:
 	unit_size = 4.0
 	max_distance = 40.0
-	finished.connect(_repeat)
+	_pause_timer.one_shot = true
+	_pause_timer.timeout.connect(_repeat)
+	add_child(_pause_timer)
+	finished.connect(_wait_for_repeat)
+	if sounds != null and not sounds.breath.is_empty():
+		_breath = [sounds.breath.pick_random()]
 
 
 func on_state(previous: Enemy.State, state: Enemy.State) -> void:
-	_loop = []
 	if sounds == null:
 		return
+	if not _loop.is_empty() or state == Enemy.State.DEAD:
+		stop()  # проснулся или умер: храп обрывается, даже если новому состоянию сказать нечего
+	_loop = []
+	_pause_timer.stop()
 	match state:
 		Enemy.State.SLEEPING:
-			_loop = sounds.breath
-			_repeat()
+			_loop = _breath
+			_pause = BREATH_PAUSE
+			_pause_timer.start(randf_range(0.05, 2.0))
 		Enemy.State.ALERTED:
 			_loop = sounds.growl
+			_pause = GROWL_PAUSE
 			_repeat()
+		Enemy.State.WAKING:
+			_play_any(sounds.growl)
 		Enemy.State.HUNTING:
 			if previous == Enemy.State.WAKING:
 				_play_any(sounds.scream)
@@ -37,9 +56,15 @@ func play_attack() -> void:
 		_play_any(sounds.attack)
 
 
+## Пила режет несколько раз в секунду: начатый крик не обрываем, иначе враг заикается.
 func play_pain() -> void:
-	if sounds != null:
+	if sounds != null and not (playing and stream in sounds.pain):
 		_play_any(sounds.pain)
+
+
+func _wait_for_repeat() -> void:
+	if not _loop.is_empty():
+		_pause_timer.start(randf_range(_pause.x, _pause.y))
 
 
 func _repeat() -> void:
