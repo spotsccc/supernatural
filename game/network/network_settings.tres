@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NetworkSettings" format=3]
+
+[ext_resource type="Script" path="res://game/network/network_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+port = 7777
+max_players = 4
+steam_app_id = 480
+connect_timeout = 15.0
+load_timeout = 60.0
+results_delay = 2.0
+results_timeout = 60.0

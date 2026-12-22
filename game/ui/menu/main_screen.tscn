@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/menu/main_screen.gd" id="script"]
+
+[node name="MainScreen" type="VBoxContainer"]
+custom_minimum_size = Vector2(420, 0)
+script = ExtResource("script")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"GameTitle"
+text = "Supernatural"
+
+[node name="Notice" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_type_variation = &"Notice"
+autowrap_mode = 2
+
+[node name="Buttons" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CreateButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatMenuButton"
+text = "Создать лобби"
+alignment = 0
+
+[node name="SearchButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatMenuButton"
+text = "Поиск лобби"
+alignment = 0
+
+[node name="SettingsButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatMenuButton"
+text = "Настройки"
+alignment = 0
+
+[node name="QuitButton" type="Button" parent="Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatMenuButton"
+text = "Выход"
+alignment = 0

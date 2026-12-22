@@ -2,7 +2,6 @@ extends Node
 ## Проверка общих интерфейсов по настоящей сети: хост и клиент в двух процессах, город целиком.
 ## Запуск: tests/run_all.sh. Аргумент после «--»: host или client.
 
-const TOWN: String = "res://game/world/town.tscn"
 const GHOUL: String = "res://game/enemies/ghoul/ghoul.tscn"
 const TIMEOUT: float = 25.0
 
@@ -26,10 +25,9 @@ func _ready() -> void:
 
 func _run_host() -> void:
 	_check("сервер запущен", Network.host_game(), OK)
-	await multiplayer.peer_connected
-	get_tree().change_scene_to_file(TOWN)
-	await _until(func() -> bool: return get_tree().get_nodes_in_group(&"players").size() == 2)
-	RunState.start_run()
+	await _until(func() -> bool: return Lobby.get_player_count() == 2)
+	RunLoader.start_run()
+	await RunLoader.run_started
 	var client: Node3D = _player(multiplayer.get_peers()[0])
 	WorldItemSpawner.drop(get_tree(), ItemStack.create(&"ammo_rifle", 30), client.global_position)
 	await get_tree().create_timer(1.0).timeout
@@ -51,8 +49,6 @@ func _run_host() -> void:
 func _run_client() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check("клиент создан", Network.join_game("127.0.0.1"), OK)
-	await multiplayer.connected_to_server
-	get_tree().change_scene_to_file(TOWN)
 	await _until(func() -> bool: return RunState.phase == RunState.Phase.WAVE_1)
 	await get_tree().create_timer(0.5).timeout
 	_check("зерно забега пришло", RunState.run_seed != 0, true)

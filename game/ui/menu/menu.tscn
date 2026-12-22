@@ -1,0 +1,79 @@
+[gd_scene format=3 uid="uid://cbubntrwqyjc4"]
+
+[ext_resource type="Script" uid="uid://daxvwcpgyc8iu" path="res://game/ui/menu/menu.gd" id="script"]
+[ext_resource type="Theme" path="res://game/ui/theme/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://game/ui/theme/background.webp" id="bg"]
+[ext_resource type="PackedScene" path="res://game/ui/menu/main_screen.tscn" id="main"]
+[ext_resource type="PackedScene" path="res://game/ui/menu/search_screen.tscn" id="search"]
+[ext_resource type="PackedScene" path="res://game/ui/menu/lobby_screen.tscn" id="lobby"]
+[ext_resource type="PackedScene" path="res://game/ui/settings/settings_panel.tscn" id="settings"]
+
+[sub_resource type="Gradient" id="g"]
+colors = PackedColorArray(0.016, 0.043, 0.051, 0.8, 0.016, 0.043, 0.051, 0)
+
+[sub_resource type="GradientTexture2D" id="shade"]
+gradient = SubResource("g")
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0.65, 0)
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = SubResource("shade")
+expand_mode = 1
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 72
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 72
+theme_override_constants/margin_bottom = 40
+
+[node name="MainScreen" parent="Margin" instance=ExtResource("main")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+
+[node name="SearchScreen" parent="Margin" instance=ExtResource("search")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+visible = false
+
+[node name="LobbyScreen" parent="Margin" instance=ExtResource("lobby")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+visible = false
+
+[node name="SettingsPanel" parent="Margin" instance=ExtResource("settings")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+visible = false

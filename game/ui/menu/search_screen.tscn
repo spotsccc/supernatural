@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/menu/search_screen.gd" id="script"]
+
+[node name="SearchScreen" type="PanelContainer"]
+custom_minimum_size = Vector2(620, 520)
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Box/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ScreenTitle"
+text = "Поиск лобби"
+
+[node name="RefreshButton" type="Button" parent="Box/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "Обновить"
+
+[node name="Status" type="Label" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Hint"
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Box/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="IpHint" type="Label" parent="Box"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "Прямое подключение без Steam"
+
+[node name="Ip" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Address" type="LineEdit" parent="Box/Ip"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "IP хоста, например 192.168.0.10"
+
+[node name="JoinButton" type="Button" parent="Box/Ip"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Подключиться"
+
+[node name="HostButton" type="Button" parent="Box/Ip"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Создать по IP"
+
+[node name="BackButton" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Назад"
