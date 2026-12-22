@@ -56,8 +56,9 @@ func _drop_unreachable(builder: HouseBuilder) -> void:
 		NavBaker.prepare_house(interior)
 		await get_tree().physics_frame
 		var mesh: NavigationMesh = NavBaker.bake(copy, interior.thresholds[interior.front_threshold] * Vector3(0, 0, -0.5), 0.45)
+		var fits: Array[bool] = []
 		if step == 1:
-			await SleepPlanner.plan(real, interior)
+			fits = await SleepPlanner.check(interior)
 		copy.free()
 		var is_reachable := func(point: Vector3) -> bool: return NavBaker.has_point(mesh, point)
 		if step == 0:
@@ -77,7 +78,6 @@ func _drop_unreachable(builder: HouseBuilder) -> void:
 					real.slot_rooms.remove_at(i)
 		else:
 			for i in range(real.sleep_points.size() - 1, -1, -1):
-				if real.sleep_yaws[i].is_empty() or not is_reachable.call(real.sleep_points[i]):
+				if not fits[i] or not is_reachable.call(real.sleep_points[i]):
 					real.sleep_points.remove_at(i)
-					real.sleep_yaws.remove_at(i)
 			real.floor_points = PackedVector3Array(Array(real.floor_points).filter(is_reachable))

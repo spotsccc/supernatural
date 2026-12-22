@@ -12,6 +12,7 @@ signal loading_started
 ## Город загружен у всех, пауза снята.
 signal run_started
 ## Забег позади, открыто меню: лобби, если связь жива, иначе главный экран.
+## Приходит и когда пробная сцена началась заново.
 signal menu_opened
 
 const TOWN_SCENE: String = "res://game/world/town.tscn"
@@ -20,6 +21,8 @@ const MENU_SCENE: String = "res://game/ui/menu/menu.tscn"
 enum State { IDLE, LOADING, WAITING, RUNNING }
 
 var state: State = State.IDLE
+## Вместо забега открыта пробная сцена (game/playtest): выходим из неё не в меню, а к её началу.
+var is_playtest: bool = false
 var _town: PackedScene
 ## Хост: кто из клиентов уже стоит в городе.
 var _loaded_peers: Dictionary[int, bool] = {}
@@ -63,9 +66,26 @@ func start_run() -> void:
 	_begin_loading.rpc()
 
 
+## Пробная сцена запущена прямо из редактора.
+func begin_playtest() -> void:
+	is_playtest = true
+	state = State.RUNNING
+
+
+func restart_playtest() -> void:
+	RunState.reset()
+	get_tree().reload_current_scene()
+	await get_tree().scene_changed
+	get_tree().paused = false
+	menu_opened.emit()
+
+
 ## Хост: закончить показ итогов и вернуть всех в лобби.
 func return_to_lobby() -> void:
 	if not multiplayer.is_server() or state != State.RUNNING:
+		return
+	if is_playtest:
+		restart_playtest()
 		return
 	await _open_menu()
 	# Пока меню открывалось, хост мог нажать «Выйти».

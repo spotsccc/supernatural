@@ -23,6 +23,8 @@ extends Resource
 @export var sight_range: float = 25.0
 ## Днём бот не отходит от своего места ради драки дальше этого.
 @export var chase_distance: float = 6.0
+## То же для голема: против него нужны все.
+@export var golem_chase_distance: float = 10.0
 ## Враг ближе этого важнее любого другого дела.
 @export var danger_distance: float = 3.0
 ## Сколько секунд бот соображает, прежде чем напасть на нового врага.

@@ -77,8 +77,8 @@ done
 wait
 for log in "$LOGS"/*.log; do
 	cat "$log"
-	# Скрипт с ошибкой разбора сам не выйдет: его остановит --quit-after, но с кодом 0.
-	[ "$(cat "${log%.log}.code")" = 0 ] && ! grep -q "SCRIPT ERROR" "$log" || { echo "ПРОВАЛ: $(basename "$log" .log)"; failed=1; }
+	# Скрипт с ошибкой разбора или зависшая проверка сами не выйдут: их остановит --quit-after, но с кодом 0.
+	[ "$(cat "${log%.log}.code")" = 0 ] && ! grep -q "SCRIPT ERROR\|НЕ СОШЛОСЬ" "$log" || { echo "ПРОВАЛ: $(basename "$log" .log)"; failed=1; }
 done
 
 run_network net_test host client

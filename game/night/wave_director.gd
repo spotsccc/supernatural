@@ -1,9 +1,9 @@
 class_name WaveDirector
 extends Node
 ## Режиссёр волн. Работает только на хосте.
-## В начале ночи считает всех неубитых врагов, добавляет лесных и делит их на три волны.
-## Первая волна по возможности состоит из тех, кто уже рядом с игроками: они просыпаются на месте.
-## Остальные уходят с карты и возвращаются от её края, когда приходит их волна и есть место.
+## В начале ночи считает всех неубитых врагов, добавляет лесных и собирает из них пачки по четыре.
+## Пачка появляется вместе у края карты и бежит в церковь через один вход. Пачки идут через равные
+## промежутки всю ночь, чтобы не было ни пауз, ни толпы. Кто спал рядом с игроками, просыпается на месте.
 
 ## Выше этой точки над алтарём ничего не стоит: по лучу к ней видно, что враг уже в зале.
 const ALTAR_SIGHT_HEIGHT: float = 1.6
@@ -33,13 +33,15 @@ class Led:
 
 var altar_position: Vector3 = Vector3.ZERO
 
+## Волна — список пачек, пачка — список Waiting.
 var _waves: Array[Array] = []
-var _queue: Array[Waiting] = []
+var _queue: Array[Array] = []
 var _led: Array[Led] = []
 var _entrances: Array[Node] = []
 var _wave: int = -1
 var _is_strong_pending: bool = false
 var _cooldown: float = 0.0
+var _interval: float = 0.0  # пауза между пачками этой волны, с
 
 @onready var _enemies: Node3D = $"../Enemies"
 @onready var _spawner: MultiplayerSpawner = $"../EnemySpawner"
@@ -62,16 +64,21 @@ func begin_wave(wave: int) -> void:
 		return
 	_wave = wave
 	_queue.append_array(_waves[wave])
-	if wave == _waves.size() - 1:
+	var is_last: bool = wave == _waves.size() - 1
+	var time: float = RunState.TIMINGS.wave - (stats.last_pack_lead if is_last else 0.0)
+	# В последней волне делим на промежутки между пачками: первая выходит сразу, последняя ровно в срок.
+	_interval = time / maxi(_queue.size() - int(is_last), 1)
+	_cooldown = 0.0
+	if is_last:
 		_spawn_strong()
 
 
 func tick(delta: float) -> void:
 	_lead_to_altar()
 	_cooldown -= delta
-	if _cooldown <= 0.0 and not _queue.is_empty() and get_alive_count() < _get_limit():
-		_cooldown = stats.spawn_interval
-		_spawn(_queue.pop_front(), _pick_entrance())
+	if _cooldown <= 0.0 and not _queue.is_empty() and get_alive_count() + _queue[0].size() <= _get_limit():
+		_cooldown = _interval
+		_spawn_pack(_queue.pop_front())
 
 
 ## Убиты все, кто должен был прийти за ночь.
@@ -84,7 +91,7 @@ func get_alive_count() -> int:
 	return _get_alive().size()
 
 
-## Размеры волн. Сумма всегда равна total: последняя волна забирает остаток.
+## Размеры волн в пачках. Сумма всегда равна total: последняя волна забирает остаток.
 static func split(total: int, shares: Array[float]) -> Array[int]:
 	var sizes: Array[int] = []
 	var left: int = total
@@ -106,27 +113,48 @@ func _plan_night() -> void:
 	day.sort_custom(func(a: Enemy, b: Enemy) -> bool:
 		return NightPlayers.distance_to_nearest(get_tree(), a.global_position) \
 			< NightPlayers.distance_to_nearest(get_tree(), b.global_position))
-	var sizes: Array[int] = split(
-		day.size() + stats.forest_zombies + stats.forest_ghouls, stats.wave_shares)
-	var awake: int = mini(mini(sizes[0], day.size()), _get_limit())
-	var reserve: Array[Waiting] = []
-	for i in day.size():
-		if i < awake:
-			_lead(day[i], _pick_entrance())
+	# Зомби и вурдалаки бегут с разной скоростью, поэтому в пачке все одного вида.
+	var kinds: Dictionary[String, Array] = {}
+	var awake: int = 0
+	for enemy: Enemy in day:
+		# Исчезнуть на глазах у игрока враг не может.
+		if awake < _get_limit() and \
+				NightPlayers.distance_to_nearest(get_tree(), enemy.global_position) < stats.min_spawn_distance:
+			awake += 1
+			_lead(enemy, _pick_entrance())
 		else:
-			reserve.append(Waiting.new(day[i].scene_file_path, day[i].health))
-			day[i].queue_free()
+			_add_waiting(kinds, Waiting.new(enemy.scene_file_path, enemy.health))
+			enemy.queue_free()
 	for i in stats.forest_zombies:
-		reserve.append(Waiting.new(stats.zombie_scene.resource_path))
+		_add_waiting(kinds, Waiting.new(stats.zombie_scene.resource_path))
 	for i in stats.forest_ghouls:
-		reserve.append(Waiting.new(stats.ghoul_scene.resource_path))
-	reserve.shuffle()
+		_add_waiting(kinds, Waiting.new(stats.ghoul_scene.resource_path))
+	var packs: Array[Array] = _make_packs(kinds)
 	_waves.clear()
-	sizes[0] -= awake
 	var from: int = 0
-	for size: int in sizes:
-		_waves.append(reserve.slice(from, from + size))
+	for size: int in split(packs.size(), stats.wave_shares):
+		_waves.append(packs.slice(from, from + size))
 		from += size
+
+
+static func _add_waiting(kinds: Dictionary[String, Array], waiting: Waiting) -> void:
+	(kinds.get_or_add(waiting.scene_path, []) as Array).append(waiting)
+
+
+## Полные пачки одного вида. Остатки разных видов складываются вместе, чтобы не приходили по одному.
+func _make_packs(kinds: Dictionary[String, Array]) -> Array[Array]:
+	var packs: Array[Array] = []
+	var rest: Array = []
+	for members: Array in kinds.values():
+		members.shuffle()  # раненые днём не должны собраться в одну пачку
+		var full: int = members.size() - members.size() % stats.pack_size
+		for i in range(0, full, stats.pack_size):
+			packs.append(members.slice(i, i + stats.pack_size))
+		rest.append_array(members.slice(full))
+	for i in range(0, rest.size(), stats.pack_size):
+		packs.append(rest.slice(i, i + stats.pack_size))
+	packs.shuffle()
+	return packs
 
 
 func _get_alive() -> Array[Enemy]:
@@ -146,14 +174,24 @@ func _get_limit() -> int:
 func _spawn_strong() -> void:
 	_is_strong_pending = false
 	if RunState.strong_enemy == RunState.StrongEnemy.GOLEM:
-		_spawn(Waiting.new(stats.golem_scene.resource_path), _find_entrance(MAIN_GATE))
+		_spawn(Waiting.new(stats.golem_scene.resource_path), _pick_spawn_point(), _find_entrance(MAIN_GATE))
 	else:
 		# Призрак идёт сквозь стены, вход ему не нужен.
-		_spawn(Waiting.new(stats.ghost_scene.resource_path), null)
+		_spawn(Waiting.new(stats.ghost_scene.resource_path), _pick_spawn_point(), null)
 
 
-func _spawn(waiting: Waiting, entrance: Node3D) -> void:
-	var enemy: Enemy = _spawner.spawn([waiting.scene_path, _pick_spawn_point()]) as Enemy
+## Вся пачка появляется рядом и бежит через один вход.
+func _spawn_pack(pack: Array) -> void:
+	var center: Vector3 = _pick_spawn_point()
+	var entrance: Node3D = _pick_entrance()
+	var turn: float = randf() * TAU
+	for i in pack.size():
+		var angle: float = turn + TAU * i / pack.size()
+		_spawn(pack[i], center + Vector3(cos(angle), 0.0, sin(angle)) * stats.pack_spread, entrance)
+
+
+func _spawn(waiting: Waiting, at: Vector3, entrance: Node3D) -> void:
+	var enemy: Enemy = _spawner.spawn([waiting.scene_path, at]) as Enemy
 	if waiting.health > 0:
 		enemy.health = waiting.health
 	_lead(enemy, entrance)
@@ -193,9 +231,7 @@ func _pick_spawn_point() -> Vector3:
 		if distance > farthest_distance:
 			farthest = point
 			farthest_distance = distance
-	var picked: Vector3 = farthest if hidden.is_empty() else hidden[randi() % hidden.size()]
-	var angle: float = randf() * TAU
-	return picked + Vector3(cos(angle), 0.0, sin(angle)) * randf() * stats.spawn_spread
+	return farthest if hidden.is_empty() else hidden[randi() % hidden.size()]
 
 
 ## Сначала ведём врага к его входу, а от входа к алтарю.

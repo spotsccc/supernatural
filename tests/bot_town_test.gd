@@ -1,11 +1,11 @@
 extends Node
-## Настоящий забег целиком: лобби с одним человеком, три бота, город, церковь, ночь, финал.
+## Настоящий город: лобби с одним человеком, три бота, дома, церковь и первая волна.
+## Ночь до финала проверяет bot_run_test, а забег целиком — tests/balance.
 ## Человека ведут по сетке нажатия клавиш: он обходит два дома и бьёт в колокол. Ночью он не воюет.
 ## Аргумент verbose печатает ход забега. Части houses и night можно гонять порознь и одновременно.
 
 const HOUSES: int = 2
 const WALK_LIMIT: float = 90.0
-const NIGHT_LIMIT: float = 370.0
 
 var _failed: int = 0
 var _town: Town
@@ -57,13 +57,14 @@ func _ready() -> void:
 	_check("все в церкви", get_tree().get_nodes_in_group(Player.GROUP).all(NightPlayers.is_on_grounds), true)
 	(_town.get_node(^"Night/Bell0") as Bell).interact(_human, false)
 	_check("колокол начал ночь", RunState.phase, RunState.Phase.WAVE_1)
-	# После итогов игра сама уходит в меню, поэтому ждём объявления, а не фазы.
-	while _outcome == RunState.Outcome.NONE and RunState.night_time < NIGHT_LIMIT:
+	# Если все упадут, игра сама уйдёт в меню, поэтому следим и за объявлением итога.
+	while _outcome == RunState.Outcome.NONE and RunState.phase == RunState.Phase.WAVE_1:
 		_night_time = RunState.night_time
 		await _wait(1.0)
 		if roundi(_night_time) % 10 == 0:
 			_print_state("ночь")
-	_check("забег дошёл до финала", _outcome != RunState.Outcome.NONE, true)
+	# Команда здесь с голыми руками и может не устоять. Важно, что враги дошли до церкви и боты дрались.
+	_check("в первой волне боты кого-то убили", Array(RunStats.kills).max() > 0, true)
 	_finish()
 
 
@@ -107,9 +108,11 @@ func _shut_bots_out(interior: HouseInterior) -> void:
 	# Выломанную дверь не закрыть: через неё человека видно с улицы.
 	if interior.get_doors().all(func(door: Door) -> bool: return not door.is_broken):
 		_check("боты за дверью", _get_bots().any(_is_near), false)
-	for second: int in 10:
+	for second: int in 20:
+		if _are_bots_near():
+			break
 		_print_state("за дверью")
-		await _wait(2.0)
+		await _wait(1.0)
 
 
 func _get_sleepers(house: House) -> Array[Enemy]:

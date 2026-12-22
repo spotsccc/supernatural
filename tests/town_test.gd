@@ -12,7 +12,7 @@ const NIGHT_STATS: NightStats = preload("res://game/night/night_stats.tres")
 ## Заглушки врагов из теста ночи: встают в десятки раз быстрее настоящих моделей.
 const STUB_ZOMBIE: PackedScene = preload("res://game/night/stub/stub_zombie.tscn")
 const STUB_GHOUL: PackedScene = preload("res://game/night/stub/stub_ghoul.tscn")
-## Кость должна лежать не ближе к стене или мебели, в метрах.
+## Кость должна быть не ближе к стене или мебели, в метрах.
 const BONE_RADIUS: float = 0.08
 
 var _failed: int = 0
@@ -24,6 +24,7 @@ var _connected: Dictionary[Array, bool] = {}
 ## Где кости спящего в его осях.
 var _zombie_bones: Array[Vector3] = []
 var _ghoul_bones: Array[Vector3] = []
+var _perched_total: int = 0
 
 
 func _ready() -> void:
@@ -65,6 +66,8 @@ func _ready() -> void:
 		_test_repeat()
 		await _test_hands()
 		await _test_walk()
+	_check("вурдалаки бывают на шкафах", _perched_total > 0, true)
+	print("Вурдалаков на шкафах: %.1f за забег" % (float(_perched_total) / count))
 	print("Город, зёрен %d: " % count, "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
 	get_tree().quit(mini(_failed, 1))
 
@@ -159,18 +162,33 @@ func _test_sleepers(run_seed: int) -> void:
 	var enemies: Array[Node] = _town.get_node(^"Enemies").get_children()
 	_check("зерно %d: врагов всего" % run_seed, enemies.size(), 42 if _town.plan.has_big_house else 32)
 	var bodies: Array[Array] = []
+	var perched: int = 0
 	for enemy: Node3D in enemies:
 		var is_zombie: bool = enemy.scene_file_path == STUB_ZOMBIE.resource_path
 		_check_bed("зерно %d" % run_seed, enemy.global_transform, _zombie_bones if is_zombie else _ghoul_bones)
 		bodies.append((_zombie_bones if is_zombie else _ghoul_bones).map(func(bone: Vector3) -> Vector3: return enemy.global_transform * bone))
-		var foot: Vector3 = NavigationServer3D.map_get_closest_point(_map, enemy.global_position)
-		if House.find_at(get_tree(), enemy.global_position) == null or foot.distance_to(enemy.global_position) > 0.35 or not _is_connected(foot):
-			_fail("зерно %d: спящий в точке %s недостижим, сетка в %.2f м" % [run_seed, enemy.global_position, foot.distance_to(enemy.global_position)])
+		var ground: Vector3 = enemy.global_position
+		if enemy.global_position.y - _floor_under(enemy) > 0.5:
+			perched += 1
+			ground = enemy.global_transform * Vector3(0.0, 0.0, 0.9)
+			ground.y = _floor_under(enemy)
+		var foot: Vector3 = NavigationServer3D.map_get_closest_point(_map, ground)
+		if House.find_at(get_tree(), enemy.global_position) == null or foot.distance_to(ground) > 0.35 or not _is_connected(foot):
+			_fail("зерно %d: спящий в точке %s недостижим, сетка в %.2f м" % [run_seed, enemy.global_position, foot.distance_to(ground)])
 		_check("зерно %d: враг спит" % run_seed, (enemy as Enemy).state, Enemy.State.SLEEPING)
 	for i in bodies.size():
 		for k in i:
 			if enemies[i].global_position.distance_to(enemies[k].global_position) < 3.0 and _is_overlapping(bodies[i], bodies[k]):
-				_fail("зерно %d: спящие лежат друг на друге в %s" % [run_seed, enemies[i].global_position.snappedf(0.01)])
+				_fail("зерно %d: спящие стоят друг в друге в %s" % [run_seed, enemies[i].global_position.snappedf(0.01)])
+	_perched_total += perched
+
+
+## Пол перед спящим: у сидящего на шкафу он заметно ниже.
+func _floor_under(enemy: Node3D) -> float:
+	var from: Vector3 = enemy.global_transform * Vector3(0.0, 0.3, 0.9)
+	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 3.0, WORLD)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	return enemy.global_position.y if hit.is_empty() else hit.position.y
 
 
 func _is_overlapping(one: Array, other: Array) -> bool:
@@ -199,12 +217,12 @@ func _measure_sleeper(scene: PackedScene) -> Array[Vector3]:
 	return bones
 
 
-## Все точки сна со всеми разрешёнными поворотами, а не только занятые в этом забеге.
+## Все точки сна с разными поворотами, а не только занятые в этом забеге.
 func _test_all_beds(run_seed: int) -> void:
 	for interior: HouseInterior in _town.get_interiors():
 		for i in interior.sleep_points.size():
-			for yaw: float in interior.sleep_yaws[i]:
-				var bed := interior.global_transform * Transform3D(Basis(Vector3.UP, yaw), interior.sleep_points[i])
+			for turn in 8:
+				var bed := interior.global_transform * Transform3D(Basis(Vector3.UP, TAU * turn / 8), interior.sleep_points[i])
 				_check_bed("зерно %d, дом «%s», точка %d" % [run_seed, interior.title, i], bed, _zombie_bones)
 				_check_bed("зерно %d, дом «%s», точка %d" % [run_seed, interior.title, i], bed, _ghoul_bones)
 
@@ -220,7 +238,7 @@ func _check_bed(title: String, bed: Transform3D, bones: Array[Vector3]) -> void:
 	var middle: Vector3 = bed.origin + Vector3(0, 0.25, 0)
 	for bone: Vector3 in bones:
 		var point: Vector3 = bed * bone
-		# Лежащее тело касается пола, поэтому смотрим чуть выше него.
+		# Стопы касаются пола, поэтому смотрим чуть выше него.
 		point.y = maxf(point.y, bed.origin.y + BONE_RADIUS + 0.05)
 		query.transform.origin = point
 		var ray := PhysicsRayQueryParameters3D.create(middle, point, WORLD)

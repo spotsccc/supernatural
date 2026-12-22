@@ -27,7 +27,7 @@ extends Resource
 
 @export_group("Выносливость")
 @export var max_stamina: float = 100.0
-@export var sprint_cost: float = 15.0
+@export var sprint_cost: float = 30.0
 @export var stamina_regen: float = 20.0
 ## Сколько секунд покоя нужно, чтобы выносливость начала возвращаться.
 @export var stamina_regen_delay: float = 1.0

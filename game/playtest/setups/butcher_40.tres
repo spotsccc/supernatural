@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PlaytestSetup" format=3]
+
+[ext_resource type="Script" path="res://game/playtest/playtest_setup.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Проба: мясник, собрано 40 %"
+task = "Подготовьтесь и ударьте в колокол у ворот, за спиной. Мясник сам придёт, когда выйдет время."
+place = 1
+run_seed = 1
+bots = 3
+loot_share = 0.4
+strong_enemy = 2
+only_strong_enemy = true

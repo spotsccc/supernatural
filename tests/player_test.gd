@@ -46,17 +46,17 @@ func _test_speeds() -> void:
 func _test_stamina() -> void:
 	var vitals: Vitals = _player.vitals
 	vitals.stamina = 100.0
-	_check("взмах топора тратит 25", [vitals.try_spend_stamina(25.0), vitals.stamina], [true, 75.0])
+	_check("взмах топора тратит 40", [vitals.try_spend_stamina(40.0), vitals.stamina], [true, 60.0])
 	await _wait(0.8)
-	_check("первую секунду не возвращается", vitals.stamina, 75.0)
+	_check("первую секунду не возвращается", vitals.stamina, 60.0)
 	await _wait(1.2)
-	_check("потом по 20 в секунду", absf(vitals.stamina - 95.0) < 3.0, true)
-	vitals.stamina = 30.0
+	_check("потом по 20 в секунду", absf(vitals.stamina - 80.0) < 3.0, true)
+	vitals.stamina = 60.0
 	Input.action_press(&"move_forward")
 	Input.action_press(&"sprint")
 	await _wait(1.0)
-	_check("бег тратит 15 в секунду", absf(vitals.stamina - 15.0) < 1.5, true)
-	await _wait(1.3)
+	_check("бег тратит 30 в секунду", absf(vitals.stamina - 30.0) < 1.5, true)
+	await _wait(1.2)
 	_check("на нуле бег кончается", [_player.is_sprinting, vitals.is_exhausted], [false, true])
 	_check("без сил не взмахнуть", vitals.try_spend_stamina(25.0), false)
 	Input.action_release(&"sprint")

@@ -133,6 +133,11 @@ func is_swinging() -> bool:
 	return _swing_time >= 0.0
 
 
+## Замахнулся, но ещё не ударил: самое время отскочить.
+func is_winding_up() -> bool:
+	return is_swinging() and not _has_struck
+
+
 ## Ночь: дошёл до своей точки, рядом никого.
 func has_arrived() -> bool:
 	return _enemy.is_night_hunter and target == null \
@@ -301,6 +306,10 @@ func get_active_players() -> Array[Node3D]:
 		if node is Node3D and is_active(node as Node3D):
 			players.append(node as Node3D)
 	return players
+
+
+func get_nearest_player() -> Node3D:
+	return _nearest(get_active_players())
 
 
 func _nearest(players: Array[Node3D]) -> Node3D:

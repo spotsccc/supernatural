@@ -40,11 +40,12 @@ var _hunter: EnemyHunter
 var _animator: EnemyAnimator
 var _voice: EnemyVoice
 var _stagger_left: float = 0.0
-var _rise_left: float = 0.0  # встаёт или кричит, с места не сходит
+var _rise_left: float = 0.0  # ночью просыпается, с места не сходит
 var _saw_reaction_left: float = 0.0
 var _knock_velocity: Vector3 = Vector3.ZERO
 var _last_state: State = State.HUNTING
 var _state_before_death: State = State.HUNTING
+var _was_asleep: bool = false  # хост: только что проснулся и, может быть, ещё сидит на шкафу
 var _is_fallen: bool = false  # труп уже падает: анимацией или куклой
 
 @onready var _shape: CollisionShape3D = $Shape
@@ -78,12 +79,21 @@ func _physics_process(delta: float) -> void:
 		return
 	_saw_reaction_left -= delta
 	_hearing.tick(delta)
+	if _mover.is_leaping():
+		_mover.leap(delta)
+		return
 	_apply_knock(delta)
 	if _stagger_left > 0.0:
 		return  # запинка от попадания: не идёт, только отшатывается
 	_rise_left -= delta
-	if state == State.HUNTING and _rise_left <= 0.0:
-		_hunter.tick(delta)
+	if state != State.HUNTING or _rise_left > 0.0:
+		return
+	if _was_asleep:
+		_was_asleep = false
+		if _mover.try_leap(_hunter.get_nearest_player()):
+			_show_leap.rpc()
+			return
+	_hunter.tick(delta)
 
 
 ## Запинка и анимация идут у всех игроков: походка почти замирает и плавно разгоняется обратно.
@@ -264,6 +274,12 @@ func _show_attack() -> void:
 		_on_attack_shown()
 
 
+@rpc("authority", "call_local", "reliable")
+func _show_leap() -> void:
+	if is_alive():
+		_animator.play_leap(EnemyMover.LEAP_TIME)
+
+
 ## У всех: замах начался.
 func _on_attack_shown() -> void:
 	pass
@@ -325,6 +341,7 @@ func _set_state(value: State) -> void:
 		return
 	_animator.show_state(previous, value)
 	_voice.on_state(previous, value)
+	_was_asleep = previous != State.HUNTING
 	if value == State.HUNTING:
 		_rise_left = _animator.get_busy_time()
 		if _hunter != null:
