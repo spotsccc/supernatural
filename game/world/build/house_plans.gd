@@ -1,5 +1,6 @@
 class_name HousePlans
 ## Планировки домов в числах. Дом стоит передней стеной к +Z, пол первого этажа на высоте FLOOR.
+## roof_holes — центры проломов в крыше и потолке: под ними на полу лежит пятно света.
 ## Уровень 0 — первый этаж, 1 — второй, -1 — подвал. Проёмы привязаны к точке на линии стены.
 
 const FLOOR: float = 0.4
@@ -42,6 +43,7 @@ static func room(x0: float, z0: float, x1: float, z1: float, roles: Array) -> Di
 static func _cellar_house() -> Dictionary:
 	return {
 		"size": Vector2(12, 9), "storeys": 1, "style": "stone",
+		"roof_holes": [Vector2(-2.6, 1.6)],
 		"stairs": {"x": -4.4, "z": -3.6, "levels": [-1]},
 		"basement": Rect2(-6, -4.5, 7.5, 9),
 		"levels": {
@@ -65,6 +67,7 @@ static func _cellar_house() -> Dictionary:
 static func _long_house() -> Dictionary:
 	return {
 		"size": Vector2(16, 9), "storeys": 1, "style": "timber",
+		"roof_holes": [Vector2(-5.6, 1.4), Vector2(5.8, 2.2)],
 		"levels": {
 			0: {
 				"walls": [wall(-3.2, -4.5, -3.2, 4.5), wall(3.2, -4.5, 3.2, 4.5), wall(3.2, 0, 8, 0)],
@@ -117,6 +120,7 @@ static func _two_storey() -> Dictionary:
 static func _tall_house() -> Dictionary:
 	return {
 		"size": Vector2(13, 10.6), "storeys": 2, "style": "mixed",
+		"roof_holes": [Vector2(-3.9, 1.8)],
 		"stairs": {"x": -4.4, "z": -4.4, "levels": [-1, 0]},
 		"basement": Rect2(-6.5, -5.3, 8.3, 8.6),
 		"levels": {
@@ -151,6 +155,7 @@ static func _tall_house() -> Dictionary:
 static func _big_house() -> Dictionary:
 	return {
 		"size": Vector2(20, 14), "storeys": 2, "style": "mixed",
+		"roof_holes": [Vector2(-2.6, 2.4), Vector2(7.4, 1.6)],
 		"stairs": {"x": -2.6, "z": -6.1, "levels": [0]},
 		"levels": {
 			0: {

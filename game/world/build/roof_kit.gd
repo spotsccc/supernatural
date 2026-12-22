@@ -10,7 +10,9 @@ func _init(p_kit: MeshKit) -> void:
 
 
 ## y — низ крыши у стены, width вдоль конька, depth поперёк. Возвращает высоту конька.
-func gable(y: float, width: float, depth: float, pitch: float, overhang: float, holes: float = 0.02) -> float:
+## broken — проломы, если смотреть на крышу сверху.
+func gable(y: float, width: float, depth: float, pitch: float, overhang: float, holes: float = 0.02,
+		broken: Array[Rect2] = []) -> float:
 	var rise: float = tan(pitch)
 	var top: float = y + depth * 0.5 * rise
 	var slope: float = (depth * 0.5 + overhang) / cos(pitch)
@@ -22,8 +24,14 @@ func gable(y: float, width: float, depth: float, pitch: float, overhang: float, 
 		var saved: Transform3D = kit.frame
 		var origin := Vector3(0, y - overhang * rise, side * (depth * 0.5 + overhang))
 		kit.frame = saved * Transform3D(Basis(x_axis, up, x_axis.cross(up)), origin)
-		kit.solid(&"stone", Vector3(0, slope * 0.5, -0.06), Vector3(half * 2.0, slope, 0.12), Palette.ROOF_DARK.darkened(0.45))
-		_tiles(-half, half, slope, holes)
+		var gaps: Array[Rect2] = []
+		for hole: Rect2 in broken:
+			# На скате X идёт в сторону side, а Y — от карниза к коньку.
+			var from: float = (depth * 0.5 + overhang - (hole.end.y if side > 0 else -hole.position.y)) / cos(pitch)
+			gaps.append(Rect2(hole.position.x if side > 0 else -hole.end.x, from, hole.size.x, hole.size.y / cos(pitch)))
+		for part: Rect2 in HouseBuilder.cut(Rect2(-half, 0.0, half * 2.0, slope), gaps):
+			kit.solid(&"stone", Vector3(part.get_center().x, part.get_center().y, -0.06), Vector3(part.size.x, part.size.y, 0.12), Palette.ROOF_DARK.darkened(0.45))
+		_tiles(-half, half, slope, holes, gaps)
 		for x: float in [-half + 0.05, half - 0.05]:
 			kit.beam(&"wood", Vector3(x, 0, -0.12), Vector3(x, slope, -0.12), 0.1, 0.2, Palette.TIMBER)
 		var rafters: int = int(width / 0.9)
@@ -39,7 +47,7 @@ func gable(y: float, width: float, depth: float, pitch: float, overhang: float, 
 	return top
 
 
-func _tiles(x0: float, x1: float, slope: float, holes: float) -> void:
+func _tiles(x0: float, x1: float, slope: float, holes: float, gaps: Array[Rect2]) -> void:
 	var row: float = 0.42
 	var rows: int = ceili(slope / row)
 	for r in rows:
@@ -52,6 +60,9 @@ func _tiles(x0: float, x1: float, slope: float, holes: float) -> void:
 			var b: float = minf(x + width, x1)
 			x += width
 			if b - a < 0.05 or kit.rng.randf() < holes:
+				continue
+			var middle := Vector2((a + b) * 0.5, y + height * 0.5)
+			if gaps.any(func(gap: Rect2) -> bool: return gap.grow(0.06).has_point(middle)):
 				continue
 			var color: Color = Palette.ROOF.lerp(Palette.ROOF_DARK, kit.rng.randf() * 0.8)
 			var lift: float = kit.rng.randf_range(0.05, 0.085)

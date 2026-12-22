@@ -7,4 +7,4 @@ script = ExtResource("1")
 day = 360.0
 dusk = 60.0
 wave = 60.0
-darkness_delay = 60.0
+darkness_delay = 8.0

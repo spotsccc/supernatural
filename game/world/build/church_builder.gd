@@ -14,7 +14,8 @@ const BREACH_Z: float = -14.5
 const TOWER := Vector3(8.6, 0.0, -2.6)
 const TOWER_SIZE: float = 4.8
 ## Территория церкви: внутри неё Тьма не ранит.
-const GROUNDS := Rect2(-19.0, -31.0, 38.0, 41.0)
+## От стен можно отойти на пять метров.
+const GROUNDS := Rect2(-HALF - WALL - 5.0, -LENGTH - WALL - 5.0, HALF * 2.0 + WALL * 2.0 + 10.0, LENGTH + WALL * 2.0 + 10.0)
 
 var kit := MeshKit.new(77)
 var walls: WallKit
@@ -287,7 +288,15 @@ func _markers() -> void:
 	shape.shape = box
 	shape.position = Vector3(GROUNDS.get_center().x, 9.0, GROUNDS.get_center().y)
 	grounds.add_child(shape)
+	# Помещение зала: внутри него темно по-своему и чисто от Тьмы, см. DarkVeil.
+	var air := ReflectionProbe.new()
+	air.name = "Air"
+	air.size = Vector3(HALF * 2.0 + 0.8, 16.0, LENGTH + 0.8)
+	air.position = Vector3(0, 7.5, -LENGTH * 0.5)
+	IndoorAir.setup(air, IndoorAir.CHURCH_GROUP)
+	root.add_child(air)
 	_furnish()
+	_torches()
 
 
 func _marker(id: String, group: StringName, position: Vector3, yaw: float = 0.0) -> void:
@@ -313,11 +322,12 @@ func _furnish() -> void:
 	var spots: Array[Vector3] = [Vector3(-2.3, FLOOR + 0.21, -18.4), Vector3(2.3, FLOOR + 0.21, -18.4), Vector3(-5.2, FLOOR, -1.0), Vector3(5.3, FLOOR, -9.6)]
 	for i in spots.size():
 		_place(holder, "candles", spots[i], i * 0.7)
-		var light := OmniLight3D.new()
+		var light := FlameLight.new()
 		light.name = "CandleLight%d" % i
 		light.position = spots[i] + Vector3(0, 1.75, 0)
 		light.light_color = Color(1.0, 0.66, 0.34)
-		light.light_energy = 1.5
+		light.light_energy = 1.3
+		light.flicker = 0.08
 		light.omni_range = 9.0
 		light.shadow_enabled = i < 2
 		light.add_to_group(&"candle_light", true)
@@ -328,6 +338,35 @@ func _furnish() -> void:
 			flame.mesh = load("res://game/world/church/flame.tres")
 			flame.position = spots[i] + Basis(Vector3.UP, i * 0.7) * Vector3(k * 0.28, 1.5 - 0.05 * absi(k), 0)
 			holder.add_child(flame)
+
+
+## Факелы у всех входов и посередине зала: по ним видно, кто переступил порог.
+func _torches() -> void:
+	var holder := Node3D.new()
+	holder.name = "Torches"
+	root.add_child(holder)
+	var spots: Array[Transform3D] = []
+	for point: Vector3 in [Vector3(-2.55, 2.5, 0), Vector3(2.55, 2.5, 0)]:
+		spots.append(Transform3D(Basis(Vector3.UP, PI), point))
+	spots.append(Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(HALF, 2.4, SIDE_Z + 1.5)))
+	spots.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-HALF, 2.4, BREACH_Z + 2.0)))
+	for i in spots.size():
+		_place(holder, "torch", spots[i].origin, spots[i].basis.get_euler().y)
+		var light := FlameLight.new()
+		light.name = "TorchLight%d" % i
+		light.position = spots[i] * Vector3(0, 0.52, 0.42)
+		light.light_color = Color(1.0, 0.56, 0.24)
+		light.light_energy = 2.4
+		light.omni_range = 9.5
+		light.omni_attenuation = 1.2
+		light.shadow_enabled = true
+		light.flicker = 0.16
+		holder.add_child(light)
+		var flame := MeshInstance3D.new()
+		flame.name = "Flame"
+		flame.mesh = load("res://game/world/church/torch_flame.tres")
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		light.add_child(flame)
 
 
 func _place(holder: Node3D, prop: String, position: Vector3, yaw: float) -> void:

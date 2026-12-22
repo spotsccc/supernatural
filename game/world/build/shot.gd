@@ -1,10 +1,11 @@
 extends Node3D
 ## Снимок города без игры, чтобы смотреть на правки вида:
 ## godot --path . --write-movie кадр.png --quit-after 6 res://game/world/build/shot.tscn -- <сцена> <фаза> <x,y,z камеры> <x,y,z куда> [зерно] [угол]
-## фаза: day, dusk, night.
+## фаза: day, dusk, late (Тьма уже близко), night. В конце можно добавить слова:
+## in — без земли под домом, lamp — включить фонарик, enemies — враги в 2, 4, 6 и 8 метрах перед камерой.
 
 const PHASES: Dictionary[String, RunState.Phase] = {
-	"day": RunState.Phase.LOBBY, "dusk": RunState.Phase.DUSK, "night": RunState.Phase.WAVE_2,
+	"day": RunState.Phase.LOBBY, "dusk": RunState.Phase.DUSK, "late": RunState.Phase.DUSK, "night": RunState.Phase.WAVE_2,
 }
 
 
@@ -12,7 +13,7 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	RunState.phase = PHASES[args[1]]
 	RunState.set_process(false)
-	RunState.phase_time = 30.0
+	RunState.phase_time = RunState.TIMINGS.dusk * (0.8 if args[1] == "late" else 0.3)
 	RunState.night_time = 60.0
 	RunState.run_seed = int(args[4]) if args.size() > 4 else 1
 	var scene: Node = (load(args[0]) as PackedScene).instantiate()
@@ -35,6 +36,19 @@ func _ready() -> void:
 	add_child(camera)
 	camera.look_at_from_position(_vector(args[2]), _vector(args[3]))
 	camera.make_current()
+	if "lamp" in args:
+		var lamp := (load("res://game/player/player.tscn") as PackedScene).instantiate().get_node(^"Head/Camera3D/Flashlight").duplicate() as SpotLight3D
+		lamp.visible = true
+		camera.add_child(lamp)
+
+	if "enemies" in args:
+		var ahead: Vector3 = (_vector(args[3]) - _vector(args[2])) * Vector3(1, 0, 1)
+		for i in 4:
+			var enemy: Node3D = Town.NIGHT_STATS.zombie_scene.instantiate()
+			enemy.process_mode = Node.PROCESS_MODE_DISABLED
+			enemy.position = _vector(args[2]) * Vector3(1, 0, 1) + ahead.normalized() * (i + 1) * 2.0 + ahead.normalized().cross(Vector3.UP) * (i - 1.5) * 0.9
+			enemy.rotation.y = atan2(-ahead.x, -ahead.z)
+			add_child(enemy)
 
 
 func _vector(text: String) -> Vector3:

@@ -13,12 +13,13 @@ var _loop: Array[AudioStream] = []  # что повторять, пока вра
 var _pause: Vector2 = BREATH_PAUSE
 var _pause_timer := Timer.new()
 var _body := AudioStreamPlayer3D.new()  # шаги и удары о землю, чтобы они не обрывали голос
+var _sleep := SleepBreath.new(self)
+var _is_asleep: bool = false
 var _breath: Array[AudioStream] = []  # свой храп у каждого, чтобы дом не дышал хором
 
 
 func _ready() -> void:
-	unit_size = 4.0
-	max_distance = 40.0
+	_speak_loud()
 	_pause_timer.one_shot = true
 	_pause_timer.timeout.connect(_repeat)
 	add_child(_pause_timer)
@@ -31,9 +32,26 @@ func _ready() -> void:
 		_breath = [sounds.breath.pick_random()]
 
 
+func _physics_process(delta: float) -> void:
+	if _is_asleep:
+		_sleep.tick(delta)
+
+
+func _speak_loud() -> void:
+	unit_size = 4.0
+	max_distance = 40.0
+	volume_db = 0.0
+	attenuation_filter_cutoff_hz = SleepBreath.CLEAR_CUTOFF
+
+
 func on_state(previous: Enemy.State, state: Enemy.State) -> void:
 	if sounds == null:
 		return
+	_is_asleep = state == Enemy.State.SLEEPING
+	if _is_asleep:
+		_sleep.start()
+	else:
+		_speak_loud()
 	if not _loop.is_empty() or state == Enemy.State.DEAD:
 		stop()  # проснулся или умер: храп обрывается, даже если новому состоянию сказать нечего
 	_loop = []
