@@ -18,13 +18,14 @@ const GIFT_TIME: float = 5.0
 const TAKE_TIME: float = 3.5
 const GIFT_BOT_DISTANCE: float = 4.5
 ## Столько секунд оставляем на подготовку в церкви.
-const PREPARE_TIME: float = 60.0
+const PREPARE_TIME: float = 45.0
 const WALK_SPEED: float = 3.5
-## Человек не знает, где что лежит: столько секунд в каждом доме уходит на поиски. Подобрано так,
-## чтобы команда, как в спецификации, успевала обойти 5–6 домов.
-const SEARCH_TIME: float = 45.0
+## Человек не знает, где что лежит: столько секунд в каждом доме уходит на поиски. Подобрано на глаз.
+const SEARCH_TIME: float = 15.0
 ## За столько секунд до третьей волны освящаем патроны.
 const BLESS_TIME: float = 20.0
+## Перед ночью лечимся и с лёгкими ранами: потом будет некогда.
+const HEAL_BEFORE_NIGHT: int = 75
 const MAX_AMMO_POCKETS: int = 3
 ## Столько раз отдаём одному боту одно и то же: если не берёт, хватит.
 const MAX_GIFTS: int = 6
@@ -57,6 +58,7 @@ func _ready() -> void:
 	super()
 	# Для ботов это человек: они не знают, что он задумал, и не считают его своим.
 	remove_from_group(GROUP)
+	_hands.is_aiming_at_head = true
 
 
 func start(town: Town) -> void:
@@ -116,6 +118,10 @@ func _choose_job() -> void:
 		return
 	super()
 	if job != Job.POST:
+		return
+	if _is_at_church and not RunState.is_night() and _player.vitals.health <= HEAL_BEFORE_NIGHT \
+			and _player.bandager.can_bandage():
+		_take_job(Job.BANDAGE)
 		return
 	var target: Node3D = _find_prop() if _is_at_church or RunState.is_night() else null
 	if target != null:
@@ -491,8 +497,8 @@ func _fight(delta: float) -> void:
 		_hands.is_gun_saved = _is_saving_rifle()
 		super(delta)
 		return
-	# Спящего убиваем одним ударом в голову.
-	var head: Vector3 = _get_head(threat)
+	# Спящего бьём первыми, пока не бросился. Дальше он уже охотится, и это обычная драка.
+	var head: Vector3 = BotSenses.get_head_point(threat)
 	_hands._select(BotHands.MELEE_SLOT)
 	_look_at(head, delta)
 	var eyes: Transform3D = _player.get_eyes()
@@ -502,15 +508,8 @@ func _fight(delta: float) -> void:
 	else:
 		_mover.go_to(head, 0.8, delta)
 	if eyes.origin.distance_to(head) < 1.75 and (head - eyes.origin).angle_to(-eyes.basis.z) < 0.05 \
-			and _player.vitals.stamina >= 25.0 and _hands._weapon.is_ready():
+			and _player.vitals.stamina >= Arsenal.get_stats(_player.inventory.melee).stamina_cost and _hands._weapon.is_ready():
 		_hands._weapon.try_fire(_hands._camera, _player)
-
-
-static func _get_head(enemy: Enemy) -> Vector3:
-	for node: Node in enemy.find_children("*", "StaticBody3D", true, false):
-		if node is Hitbox and (node as Hitbox).group == Hitbox.Group.HEAD:
-			return (node as Hitbox).global_position
-	return BotSenses.get_aim_point(enemy)
 
 
 func _path_length(goal: Vector3) -> float:
