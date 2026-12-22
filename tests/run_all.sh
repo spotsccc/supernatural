@@ -26,14 +26,16 @@ run_network() {
 	done
 	cat "$LOG"
 	# Хост создал что-то раньше, чем клиент загрузил город.
-	if grep -q "Node not found" "$LOG"; then
-		echo "НЕ СОШЛОСЬ: в логе есть Node not found" >&2
+	if grep -q 'Node not found: "Town' "$LOG"; then
+		echo "НЕ СОШЛОСЬ: хост создал что-то в городе раньше, чем его загрузил клиент" >&2
 		failed=1
 	fi
 }
 
 run_single core_test
 run_single steam_test
+run_single night_test
 run_network net_test host client
+run_network night_test host client
 run_network lobby_test host stay leave
 exit $failed

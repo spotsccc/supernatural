@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/night.gd" id="night"]
+[ext_resource type="Script" path="res://game/night/wave_director.gd" id="waves"]
+[ext_resource type="Script" path="res://game/night/darkness.gd" id="darkness"]
+[ext_resource type="Shader" path="res://game/night/darkness.gdshader" id="shader"]
+[ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+
+[sub_resource type="ShaderMaterial" id="overlay"]
+shader = ExtResource("shader")
+
+[node name="Night" type="Node3D"]
+script = ExtResource("night")
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Enemies")
+
+[node name="WaveDirector" type="Node" parent="."]
+script = ExtResource("waves")
+stats = ExtResource("stats")
+
+[node name="Darkness" type="CanvasLayer" parent="."]
+visible = false
+script = ExtResource("darkness")
+stats = ExtResource("stats")
+
+[node name="Overlay" type="ColorRect" parent="Darkness"]
+material = SubResource("overlay")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Warning" type="Label" parent="Darkness"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 90.0
+offset_right = 300.0
+offset_bottom = 130.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.57, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 26
+text = "Тьма убивает. Беги к церкви"
+horizontal_alignment = 1
