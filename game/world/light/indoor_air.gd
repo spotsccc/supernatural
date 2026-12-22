@@ -22,3 +22,11 @@ static func setup(probe: ReflectionProbe, group: StringName) -> void:
 	probe.intensity = 1.0
 	probe.max_distance = 1.0
 	probe.add_to_group(group, true)
+
+
+static func is_in_church(tree: SceneTree, point: Vector3) -> bool:
+	for node: Node in tree.get_nodes_in_group(CHURCH_GROUP):
+		var hall: ReflectionProbe = node as ReflectionProbe
+		if AABB(-hall.size * 0.5, hall.size).has_point(hall.to_local(point)):
+			return true
+	return false

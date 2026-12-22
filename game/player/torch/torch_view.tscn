@@ -39,6 +39,7 @@ shader = ExtResource("flame")
 shader_parameter/z_clip = 0.2
 
 [sub_resource type="SphereMesh" id="flame_mesh"]
+resource_local_to_scene = true
 material = SubResource("fire")
 radius = 1.0
 height = 2.0

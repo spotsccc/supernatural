@@ -17,6 +17,13 @@ const STRAPPED_POSE_MATE := Vector3(0.28, 0.06, 0.62)
 const POSE_SPEED: float = 1.2
 ## Сколько секунд после последнего сигнала ещё считаем, что свет кого-то будит.
 const WARNING_TIME: float = 0.2
+## Вплотную к стене огонь выжигал бы её добела, поэтому свет убавляется, как если бы глаза привыкли.
+## Ближе WALL_NEAR метров остаётся доля WALL_DIMMING, дальше WALL_FAR свет обычный.
+const WALL_NEAR: float = 0.35
+const WALL_FAR: float = 1.0
+const WALL_DIMMING: float = 0.5
+const DIMMING_SPEED: float = 2.5
+const WALL_LAYER: int = 1
 
 var is_lit: bool = false:
 	set = _set_lit
@@ -88,6 +95,10 @@ func _process(delta: float) -> void:
 		return
 	_warning_left -= delta
 	position.y = _head.position.y - BELOW_EYES
+	if _is_mine:
+		_light.dimming = move_toward(_light.dimming, _get_wall_dimming(), DIMMING_SPEED * delta)
+	else:
+		_light.shadow_enabled = not _is_in_hall_with_viewer()
 	var holder: Node3D = _view.get_parent_node_3d()
 	var strapped: Vector3 = STRAPPED_POSE if _is_mine else STRAPPED_POSE_MATE
 	var goal: Vector3 = _view_rest + (strapped if is_strapped else Vector3.ZERO)
@@ -96,6 +107,25 @@ func _process(delta: float) -> void:
 	# Пламя пляшет вместе со светом.
 	var wave: float = _light.get_wave()
 	_flame.scale = Vector3(1.0 - wave * 0.1, 1.0 + wave * 0.22, 1.0 - wave * 0.1)
+
+
+func _get_wall_dimming() -> float:
+	var from: Vector3 = global_position
+	var ahead: Vector3 = -global_basis.z * WALL_FAR
+	var ray := PhysicsRayQueryParameters3D.create(from, from + ahead, WALL_LAYER)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty():
+		return 1.0
+	var share: float = inverse_lerp(WALL_NEAR, WALL_FAR, from.distance_to(hit.position))
+	return lerpf(WALL_DIMMING, 1.0, clampf(share, 0.0, 1.0))
+
+
+## Тени четырёх факелов в церкви заметно роняли частоту кадров. Зал открытый, и чужие тени там почти не видны.
+## В домах и для тех, кто смотрит снаружи, тени остаются: без них свет проходил бы сквозь стены.
+func _is_in_hall_with_viewer() -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	return camera != null and IndoorAir.is_in_church(get_tree(), global_position) \
+			and IndoorAir.is_in_church(get_tree(), camera.global_position)
 
 
 func _set_lit(value: bool) -> void:
