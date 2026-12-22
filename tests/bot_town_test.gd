@@ -55,6 +55,9 @@ func _ready() -> void:
 	await _wait(12.0)
 	_print_state("церковь")
 	_check("все в церкви", get_tree().get_nodes_in_group(Player.GROUP).all(NightPlayers.is_on_grounds), true)
+	# Дома команда не обыскивала, а с кулаками против пачек ночи не дерутся.
+	for bot: Player in _get_bots():
+		bot.inventory.add(ItemStack.create(&"axe", 1))
 	(_town.get_node(^"Night/Bell0") as Bell).interact(_human, false)
 	_check("колокол начал ночь", RunState.phase, RunState.Phase.WAVE_1)
 	# Если все упадут, игра сама уйдёт в меню, поэтому следим и за объявлением итога.
@@ -63,7 +66,7 @@ func _ready() -> void:
 		await _wait(1.0)
 		if roundi(_night_time) % 10 == 0:
 			_print_state("ночь")
-	# Команда здесь с голыми руками и может не устоять. Важно, что враги дошли до церкви и боты дрались.
+	# Команда здесь с одними топорами и может не устоять. Важно, что враги дошли до церкви и боты дрались.
 	_check("в первой волне боты кого-то убили", Array(RunStats.kills).max() > 0, true)
 	_finish()
 
