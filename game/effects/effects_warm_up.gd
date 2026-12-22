@@ -2,7 +2,7 @@ class_name EffectsWarmUp
 ## Прогрев эффектов попадания. Видеокарта собирает шейдеры эффекта, когда видит его впервые:
 ## без прогрева первый удар по врагу замораживал игру на несколько секунд.
 ## Поэтому за чёрным экраном один раз играем все эффекты по-настоящему, теми же функциями.
-## Там же показываем то, что впервые появляется только ночью: сильных врагов, круг из соли и Тьму.
+## Там же показываем то, что впервые появляется позже: факел, сильных врагов, круг из соли и Тьму.
 
 const CRUMBLE_TIME: float = 0.3
 const MODELS: Array[PackedScene] = [
@@ -36,6 +36,9 @@ static func play(stage: Node3D) -> void:
 static func _show_night(stage: Node3D) -> void:
 	for scene: PackedScene in MODELS:
 		stage.add_child(scene.instantiate())
+	var torch: Node3D = (load("res://game/player/torch/torch_view.tscn") as PackedScene).instantiate()
+	torch.visible = true
+	stage.add_child(torch)
 	var salt: Node3D = (load(SaltCircle.SCENE_PATH) as PackedScene).instantiate()
 	salt.process_mode = Node.PROCESS_MODE_DISABLED  # ловить призрака этому кругу нельзя
 	stage.add_child(salt)
