@@ -81,6 +81,7 @@ func _ready() -> void:
 	vitals.downed.connect(_on_downed)
 	vitals.revived.connect(_on_revived)
 	vitals.died.connect(_on_died)
+	_let_players_through()
 
 
 ## Мой собственный игрок, которым я управляю с клавиатуры. У ботов на хосте это false.
@@ -96,6 +97,39 @@ func can_act() -> bool:
 ## Откуда и куда игрок смотрит, без тряски камеры.
 func get_eyes() -> Transform3D:
 	return _head.global_transform
+
+
+## Повернуться лицом. Углы в радианах, pitch вверх. Для мозга бота: у человека обзор ведёт мышь.
+func turn_to(yaw: float, pitch: float) -> void:
+	var limit: float = deg_to_rad(MAX_PITCH)
+	rotation.y = yaw
+	_head.rotation.x = clampf(pitch, -limit, limit)
+
+
+## У всех: персонажем вышедшего игрока теперь управляет бот на хосте. Вещи и здоровье остаются.
+func hand_over_to_bot(new_name: String, new_display_name: String) -> void:
+	interactor.forget_hold()
+	name = new_name
+	display_name = new_display_name
+	set_multiplayer_authority(1)
+	($NetworkSync as NetworkTransformSync).restart()
+	_weapon.release_trigger()  # вышедший мог держать пилу включённой
+	velocity = Vector3.ZERO
+	_let_players_through()
+
+
+## Бот не загораживает дорогу: в узких дверях он иначе запирает игроков и других ботов.
+## Расходятся они сами, см. BotMover. Исключение взаимное, но движок хранит его у каждого тела своё.
+func _let_players_through() -> void:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Player = node as Player
+		if other != null and other != self and (_is_bot() or other._is_bot()):
+			add_collision_exception_with(other)
+			other.add_collision_exception_with(self)
+
+
+func _is_bot() -> bool:
+	return name.to_int() < 0
 
 
 ## Урон принимает Vitals, а враги стучатся к игроку.

@@ -16,6 +16,7 @@
 | Забег | `game/core/run_state.gd` | `RunState`: фаза, таймер, `run_seed`, выбранный сильный враг, итог. |
 | Лобби и слоты | `game/network/lobby.gd` | `Lobby.slots`. Сигнал `bot_needed` просит бота. Подробнее в [network.md](network.md). |
 | Появление игроков | `game/network/player_spawner.gd` | Места старта — `Marker3D` в группе `player_spawns`. |
+| Боты | `game/bots/bot_director.gd` | Автозагрузка `Bots`. Бот — обычный `Player`, которого на хосте ведёт дочерний узел `BotBrain`. В тестах: `Bots.add_brain(player)`. Подробнее в [bots.md](bots.md). |
 | Итоги забега | `game/network/run_stats.gd` | Подъём: `RunStats.add_revive(id_спасателя, id_поднятого)`. Убийства считаются сами по сигналу `Enemy.died`. |
 | Город | `game/world/town.gd` | Дома, лут, спящие и улики по зерну. Подробнее в [town.md](town.md). |
 
@@ -44,6 +45,7 @@
 | Город | `game/world/` |
 | Ночь | `game/night/` |
 | Лобби и сеть | `game/network/`, `game/ui/`, кроме `hud/` |
+| Боты | `game/bots/` |
 | Общие классы | `game/core/`, `tests/`, `project.godot` — тред «Реализовать демку игры» |
 
 Новую клавишу или автозагрузку в `project.godot` можно добавить самому, одной строкой, без пересохранения всего файла.

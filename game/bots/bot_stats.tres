@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BotStats" format=3]
+
+[ext_resource type="Script" path="res://game/bots/bot_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+follow_stop = 2.5
+follow_start = 3.5
+sprint_distance = 8.0
+leader_margin = 5.0
+yield_distance = 1.2
+guard_radius = 3.2
+noise_margin = 1.5
+sight_range = 25.0
+chase_distance = 6.0
+danger_distance = 3.0
+reaction_time = 0.35
+turn_speed = 7.0
+aim_error = 1.6
+aim_drift_time = 0.6
+shot_pause = 0.25
+revive_range = 40.0
+stay_leash = 12.0
+bandage_health = 50
+calm_distance = 8.0
+pickup_range = 4.0
+ammo_pockets = 2

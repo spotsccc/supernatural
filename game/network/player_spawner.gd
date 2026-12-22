@@ -59,7 +59,4 @@ func _create(data: Array) -> Node:
 
 func _on_player_replaced(slot: LobbySlot, old_id: int) -> void:
 	var character: Node3D = get_node(spawn_path).get_node_or_null(str(old_id))
-	# Пока ботов в игре нет, управлять телом некому, и оно исчезает.
-	if Lobby.bot_needed.get_connections().is_empty() and character != null:
-		character.queue_free()
 	Lobby.bot_needed.emit(slot, character)

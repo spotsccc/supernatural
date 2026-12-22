@@ -34,10 +34,7 @@ func _ready() -> void:
 
 func _run_host() -> void:
 	Lobby.bot_needed.connect(func(slot: LobbySlot, character: Node3D) -> void:
-		_bots.append([slot.index, character != null])
-		# Настоящий бот взял бы тело под управление. Здесь его просто убираем.
-		if character != null:
-			character.queue_free())
+		_bots.append([slot.index, character != null]))
 	_check("лобби открыто", Network.host_game(), OK)
 	_check("хост в первом слоте", Lobby.slots[0].is_host(), true)
 	_check("видно лобби", _screen(^"%LobbyScreen").visible, true)
@@ -58,6 +55,7 @@ func _run_host() -> void:
 	await _until(func() -> bool: return _count(LobbySlot.Kind.HUMAN) == 2)
 	_check("вышедшего просит заменить бот, тело цело", _bots.size() == 2 and _bots[1][1], true)
 	_check("в забеге по-прежнему четверо", Lobby.get_player_count(), 4)
+	await _check_replaced_body()
 
 	RunStats.add_kill(1)
 	RunStats.add_kill(1)
@@ -95,6 +93,9 @@ func _run_client(is_staying: bool) -> void:
 		_check("вышел в главное меню", _screen(^"%MainScreen").visible, true)
 		return
 
+	await _until(func() -> bool: return _count(LobbySlot.Kind.HUMAN) == 2)
+	await _check_replaced_body()
+
 	await _until(func() -> bool: return _results().visible)
 	_check("убийства дошли", Array(RunStats.kills), [2, 0, 0, 0])
 	_check("подъём дошёл", RunStats.revives.size(), 1)
@@ -113,7 +114,7 @@ func _run_client(is_staying: bool) -> void:
 
 ## В момент старта у каждого уже есть весь город и все игроки, а день только начался.
 func _check_start() -> void:
-	_check("людей на карте", get_tree().get_nodes_in_group(&"players").size(), _count(LobbySlot.Kind.HUMAN))
+	_check("на карте четверо", get_tree().get_nodes_in_group(&"players").size(), 4)
 	_check("идёт день", RunState.phase, RunState.Phase.DAY)
 	_check("день не шёл на загрузке", RunState.phase_time < 0.2, true)
 	var index: int = Lobby.find_slot(multiplayer.get_unique_id()).index
@@ -121,6 +122,26 @@ func _check_start() -> void:
 	var spawner: PlayerSpawner = get_tree().current_scene.get_node(^"PlayerSpawner")
 	_check("стою на своём месте", me.position.distance_to(spawner.get_spawn_position(index)) < 0.5, true)
 	print("Старт в ", Time.get_unix_time_from_system())
+
+
+## Телом вышедшего теперь ходит бот хоста, и это видно у всех. Хост уходит в сторону, бот идёт за ним.
+func _check_replaced_body() -> void:
+	var slot: LobbySlot = Lobby.slots.filter(func(it: LobbySlot) -> bool:
+		return it.is_temporary and it.index > 1)[0]
+	await get_tree().create_timer(0.3).timeout
+	var body: Player = get_tree().current_scene.get_node_or_null(NodePath("Players/%d" % slot.id)) as Player
+	_check("тело вышедшего переименовано", body != null, true)
+	if body == null:
+		return
+	_check("им управляет хост", [body.get_multiplayer_authority(), body.display_name], [1, slot.display_name])
+	_check("всего персонажей по-прежнему четверо", get_tree().get_nodes_in_group(&"players").size(), 4)
+	var start: Vector3 = body.global_position
+	if multiplayer.is_server():
+		var me: Player = get_tree().current_scene.get_node(^"Players/1") as Player
+		me.global_position += Vector3(12.0, 0.0, 0.0)
+		Bots.give_order(me, BotDirector.Order.FOLLOW)
+	await get_tree().create_timer(2.5).timeout
+	_check("тело идёт за хостом", body.global_position.distance_to(start) > 4.0, true)
 
 
 func _count(kind: LobbySlot.Kind) -> int:

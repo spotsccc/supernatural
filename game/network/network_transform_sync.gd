@@ -70,17 +70,22 @@ func _add_property(
 
 func _ready() -> void:
 	_target = get_parent() as Node3D
-	_capture()  # стартовые значения = где объект появился
-	if is_multiplayer_authority():
-		# Хозяин только отправляет, интерполировать ему нечего.
-		set_process(false)
-		if debug_marker != null:
-			debug_marker.visible = false
-	else:
-		# Остальные только принимают, записывать им нечего.
-		set_physics_process(false)
-		# Наш собственный сигнал: пришёл пакет, sync_* уже обновлены.
-		synchronized.connect(_on_snapshot_received)
+	# Наш собственный сигнал: пришёл пакет, sync_* уже обновлены. У хозяина не срабатывает.
+	synchronized.connect(_on_snapshot_received)
+	restart()
+
+
+## Начать заново. Звать у всех, когда у родителя сменился хозяин: у нового свои часы.
+func restart() -> void:
+	_snapshots.clear()
+	_clock_offset = INF
+	_capture()  # стартовые значения = где объект стоит сейчас
+	# Хозяин только отправляет, остальные только принимают.
+	var is_owner: bool = is_multiplayer_authority()
+	set_process(not is_owner)
+	set_physics_process(is_owner)
+	if is_owner and debug_marker != null:
+		debug_marker.visible = false
 
 
 # ---------- Хозяин: записываем состояние для отправки ----------
