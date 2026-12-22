@@ -44,6 +44,7 @@ var _step_distance: float = 0.0
 @onready var inventory: Inventory = $Inventory
 @onready var interactor: Interactor = $Interactor
 @onready var bandager: Bandager = $Bandager
+@onready var shover: Shover = $Shover
 @onready var dropper: ItemDropper = $ItemDropper
 @onready var pinger: Pinger = $Pinger
 @onready var spectator: Spectator = $Spectator
@@ -182,6 +183,12 @@ func _handle_action(event: InputEvent) -> void:
 		salt_placer.place()
 	elif event.is_action_pressed(&"shoot"):
 		_weapon.try_fire(_camera, self)
+	elif event.is_action_pressed(&"shove"):
+		# macOS превращает Ctrl+левую кнопку в правую, а Ctrl здесь — присесть: это обычный удар.
+		if OS.has_feature("macos") and event is InputEventMouseButton and event.ctrl_pressed:
+			_weapon.try_fire(_camera, self)
+		else:
+			shover.shove()
 	elif event.is_action_pressed(&"interact"):
 		interactor.press()
 	elif event.is_action_pressed(&"bandage"):

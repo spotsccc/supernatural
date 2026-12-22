@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://game/player/components/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://game/player/components/interactor.gd" id="interactor"]
 [ext_resource type="Script" path="res://game/player/components/bandager.gd" id="bandager"]
+[ext_resource type="Script" path="res://game/player/components/shover.gd" id="shover"]
 [ext_resource type="Script" path="res://game/player/components/item_dropper.gd" id="item_dropper"]
 [ext_resource type="Script" path="res://game/player/components/pinger.gd" id="pinger"]
 [ext_resource type="Script" path="res://game/player/components/spectator.gd" id="spectator"]
@@ -119,6 +120,9 @@ script = ExtResource("interactor")
 
 [node name="Bandager" type="Node" parent="."]
 script = ExtResource("bandager")
+
+[node name="Shover" type="Node" parent="."]
+script = ExtResource("shover")
 
 [node name="ItemDropper" type="Node" parent="."]
 script = ExtResource("item_dropper")

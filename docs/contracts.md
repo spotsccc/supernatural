@@ -5,7 +5,7 @@
 | Что | Где | Как пользоваться |
 | --- | --- | --- |
 | Урон | `game/core/damage_info.gd` | Хост создаёт `DamageInfo` и зовёт `цель.apply_damage(info)`. Метод есть у врагов, хитбоксов и игрока. Освящённый патрон — `is_blessed`. |
-| Враг | `game/enemies/enemy.gd`, `enemy_stats.gd` | Все враги наследуют `Enemy` и лежат в группе `enemies`. Неуязвимость призрака и голема — в `_filter_damage`, пролёт пули насквозь — `lets_through(is_blessed)`. Подробнее в [enemies.md](enemies.md) и [strong_enemies.md](strong_enemies.md). |
+| Враг | `game/enemies/enemy.gd`, `enemy_stats.gd` | Все враги наследуют `Enemy` и лежат в группе `enemies`. Неуязвимость призрака и голема — в `_filter_damage`, пролёт пули насквозь — `lets_through(is_blessed)`, толчок игрока — `shove(direction, speed, stun)`: зовёт хост, кого нельзя сдвинуть, тот его не замечает. Подробнее в [enemies.md](enemies.md) и [strong_enemies.md](strong_enemies.md). |
 | Круг из соли | `game/items/salt/` | Хост: `SaltCircle.place(tree, точка)`. |
 | Тряска камеры | `game/effects/ground_shake.gd` | `GroundShake.at(tree, точка, сила, радиус)`, у каждого игрока своя. |
 | Шум | `game/core/noise_bus.gd` | `NoiseBus.report(вид, точка)` из любого места. Враги на хосте слушают `noise_made` и спрашивают `noise.is_heard_at(...)`. |

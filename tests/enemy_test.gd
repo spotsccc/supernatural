@@ -41,7 +41,7 @@ func _ready() -> void:
 	for test: Callable in [
 		_test_quiet_kill, _test_chain, _test_look_around, _test_perch, _test_merge_and_calm, _test_loud_shot, _test_hunt_and_attack, _test_threshold,
 		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death, _test_death_before_health,
-		_test_instant_rush, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
+		_test_instant_rush, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice, _test_shove,
 	]:
 		await _start()
 		await test.call()
@@ -393,6 +393,33 @@ func _test_death_before_health() -> void:
 
 
 # --- Помощники ---
+
+## Толчок срывает замах и отбрасывает, но не ранит. Спящего будит, голема не берёт.
+func _test_shove() -> void:
+	var enemy: WalkingEnemy = _zombie(Vector3(-3, 0, -1))
+	var player: FakePlayer = _player(Vector3(-3, 0, 0.5))
+	enemy.state = S.HUNTING
+	var hunter: EnemyHunter = enemy.get("_hunter")
+	for i: int in 300:
+		await get_tree().physics_frame
+		if hunter.is_winding_up():
+			break
+	_check("замахнулся", hunter.is_winding_up(), true)
+	player.hits = 0
+	var start: Vector3 = enemy.global_position
+	enemy.shove(Vector3.FORWARD, 9.0, 0.9)
+	await _wait(0.8)
+	_check("толчок сорвал удар", player.hits, 0)
+	_check_near("отлетел на метр", _flat(start, enemy.global_position), 1.1, 0.3)
+	_check("толчок не ранит", enemy.health, enemy.stats.max_health)
+	await _wait(2.0)
+	_check("опомнился и снова бьёт", player.hits > 0, true)
+	player.queue_free()
+	var sleeper: WalkingEnemy = _zombie(Vector3(3.5, 0, -3))
+	sleeper.shove(Vector3.FORWARD, 9.0, 0.9)
+	await _wait(0.1)
+	_check("спящего толчок будит", sleeper.state != S.SLEEPING, true)
+
 
 ## Враг, который умирает от одного попадания и всегда выбирает готовую смерть, если она подходит.
 func _mortal(scene: PackedScene, at: Vector3, state: Enemy.State, share: float = 1.0) -> WalkingEnemy:

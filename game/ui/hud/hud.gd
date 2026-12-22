@@ -39,6 +39,7 @@ var _hurt_tween: Tween
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _stamina_bar: ProgressBar = %StaminaBar
+@onready var _moves: MovesView = %Moves
 @onready var _slot_row: HBoxContainer = %SlotRow
 @onready var _ammo: Label = %Ammo
 @onready var _ammo_note: Label = %AmmoNote
@@ -76,6 +77,7 @@ func setup(player: Player) -> void:
 	player.inventory.changed.connect(_update_slots)
 	player.inventory.selected_changed.connect(_update_slots)
 	player.vitals.damaged.connect(_flash_hurt)
+	_moves.setup({"Толчок": player.shover.charges})
 	_update_slots()
 	visible = true
 	set_process(true)

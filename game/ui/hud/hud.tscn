@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://game/ui/hud/moves_view.gd" id="moves_view"]
 [ext_resource type="Script" path="res://game/ui/hud/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://game/ui/hud/ping_layer.gd" id="ping_layer"]
 
@@ -116,6 +117,17 @@ step = 0.001
 show_percentage = false
 theme_override_styles/background = SubResource("bar_back")
 theme_override_styles/fill = SubResource("bar_fill")
+
+[node name="Moves" type="Control" parent="Alive"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -21.0
+offset_right = 272.0
+offset_bottom = -7.0
+mouse_filter = 2
+script = ExtResource("moves_view")
 
 [node name="StaminaBar" type="ProgressBar" parent="Alive"]
 unique_name_in_owner = true

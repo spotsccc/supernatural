@@ -11,6 +11,7 @@ const HIDE_STEP: float = 0.7
 ## Полширины тела: за углом должен скрыться весь враг, а не только его середина.
 const HIDE_MARGIN: float = 0.45
 const HIDE_CHECK_TIME: float = 1.0
+const INTERRUPT_PAUSE: float = 0.3
 const EYE_HEIGHT: float = 1.5
 
 var target: Node3D
@@ -127,6 +128,12 @@ func _swing(delta: float) -> void:
 		_enemy.strike(target)
 	if _swing_time >= _enemy.stats.attack_time:
 		_swing_time = -1.0
+
+
+## Замах сорвали. Следующий начнёт не сразу, иначе ответить на толчок было бы нечем.
+func interrupt() -> void:
+	_swing_time = -1.0
+	_cooldown = INTERRUPT_PAUSE
 
 
 func is_swinging() -> bool:
