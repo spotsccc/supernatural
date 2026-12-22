@@ -1,10 +1,8 @@
 class_name Town
 extends Node3D
 ## Город. По зерну забега выбирает, стоит ли большой дом, и обставляет дома; хост раскладывает
-## вещи и спящих. Игроков создаёт хост, PlayerSpawner копирует их клиентам.
+## вещи и спящих. Игроков создаёт PlayerSpawner.
 
-const PLAYER_SCENE: PackedScene = preload("res://game/player/player.tscn")
-const SPAWN_POINT: Vector3 = Vector3(3.0, 0.1, 86.0)
 const STATS: TownStats = preload("res://game/world/town_stats.tres")
 ## Сцены врагов общие с ночью: днём спят те же, кто ночью приходит.
 const NIGHT_STATS: NightStats = preload("res://game/night/night_stats.tres")
@@ -18,7 +16,6 @@ var plan: TownPlan
 
 var _built_seed: int = -1
 
-@onready var _players: Node3D = $Players
 @onready var _enemies: Node3D = $Enemies
 @onready var _items: Node3D = $Items
 @onready var _houses: Node3D = $Houses
@@ -28,16 +25,8 @@ var _built_seed: int = -1
 
 
 func _ready() -> void:
-	for scene: PackedScene in [NIGHT_STATS.zombie_scene, NIGHT_STATS.ghoul_scene]:
-		($EnemySpawner as MultiplayerSpawner).add_spawnable_scene(scene.resource_path)
 	RunState.phase_changed.connect(_on_phase_changed)
 	build(RunState.run_seed, RunState.strong_enemy)
-	if multiplayer.is_server():
-		multiplayer.peer_disconnected.connect(_remove_player)
-		_add_player(1)  # сам хост
-	else:
-		# Клиент загрузил город и просит хост создать ему игрока.
-		_request_spawn.rpc_id(1)
 
 
 func _exit_tree() -> void:
@@ -127,27 +116,8 @@ func _place_yard_loot() -> void:
 func _place_sleepers(filler: InteriorFiller, counts: Vector2i) -> void:
 	for i in counts.x + counts.y:
 		var scene: PackedScene = NIGHT_STATS.zombie_scene if i < counts.x else NIGHT_STATS.ghoul_scene
-		var enemy: Node3D = scene.instantiate()
+		var enemy: Enemy = scene.instantiate()
+		enemy.state = Enemy.State.SLEEPING
 		enemy.position = filler.sleep_points[i]
 		enemy.rotation.y = filler.rng.randf() * TAU
 		_enemies.add_child(enemy, true)
-		if enemy is Enemy:
-			(enemy as Enemy).state = Enemy.State.SLEEPING
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _request_spawn() -> void:
-	_add_player(multiplayer.get_remote_sender_id())
-
-
-func _add_player(id: int) -> void:
-	var player: Node3D = PLAYER_SCENE.instantiate()
-	player.name = str(id)
-	player.position = SPAWN_POINT + Vector3(_players.get_child_count() * 1.5, 0.0, 0.0)
-	_players.add_child(player, true)
-
-
-func _remove_player(id: int) -> void:
-	var player: Node = _players.get_node_or_null(str(id))
-	if player != null:
-		player.queue_free()

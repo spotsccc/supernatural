@@ -1,14 +1,49 @@
 class_name Player
 extends CharacterBody3D
-## Игрок от первого лица: ходьба, бег, прыжок, обзор мышью, фонарик и стрельба.
-## Сетевая синхронизация положения живёт в дочерней ноде NetworkSync (NetworkTransformSync).
+## Игрок от первого лица: движение, поза, обзор и раздача кнопок своим компонентам.
+## Здоровье живёт в Vitals, вещи в Inventory, взгляд и подбор в Interactor, положение в сети шлёт NetworkSync.
+##
+## Человек и бот двигаются одним кодом: движение читает намерения (move_input, wants_*).
+## У своего игрока их заполняют клавиши, у бота — его мозг на хосте.
 
-@export var walk_speed: float = 4.0
-@export var sprint_speed: float = 6.5
-@export var jump_velocity: float = 4.2
-@export var acceleration: float = 30.0
-@export var air_acceleration: float = 8.0
+## У хозяина, когда нога коснулась земли. Крадущийся шагает без сигнала. Для звуков.
+signal stepped(kind: NoiseEvent.Kind)
+
+const GROUP: StringName = &"players"
+## Шум берём на высоте пояса: у самого пола его глушил бы сам пол.
+const NOISE_HEIGHT: float = 1.0
+const POSTURE_SPEED: float = 7.0
+const MAX_PITCH: float = 85.0
+
+@export var stats: PlayerStats
 @export_range(0.0005, 0.01, 0.0001) var mouse_sensitivity: float = 0.0022
+
+## Имя над HUD у напарников. Пусто — HUD назовёт игрока по номеру.
+var display_name: String = ""
+
+## Намерения. x вправо, y назад, как в Input.get_vector.
+var move_input: Vector2 = Vector2.ZERO
+var wants_sprint: bool = false
+var wants_crouch: bool = false
+var wants_jump: bool = false
+
+# Эти два свойства хозяин рассылает через StateSync.
+@export var is_crouching: bool = false
+@export var is_flashlight_on: bool = false:
+	set = _set_flashlight
+
+## Верно только у хозяина.
+var is_sprinting: bool = false
+
+var _step_distance: float = 0.0
+
+@onready var vitals: Vitals = $Vitals
+@onready var inventory: Inventory = $Inventory
+@onready var interactor: Interactor = $Interactor
+@onready var bandager: Bandager = $Bandager
+@onready var dropper: ItemDropper = $ItemDropper
+@onready var pinger: Pinger = $Pinger
+@onready var spectator: Spectator = $Spectator
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
@@ -16,116 +51,253 @@ extends CharacterBody3D
 @onready var _flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var _body: MeshInstance3D = $Body
 @onready var _visor: MeshInstance3D = $Head/Visor
-@onready var _net_sync: NetworkTransformSync = $NetworkSync
-
-# --- ОТЛАДКА (временно) ---
-# B — бот: игрок сам бегает кругами и прыгает.
-# I — вкл/выкл интерполяцию чужих игроков (жми в окне, где смотришь).
-# L — «рваная» сеть для своего игрока (жми в окне, где бегает бот).
-# 1, 2, 3 — этап стрельбы (Weapon.Stage): голая, базовая, сочная.
-var _is_bot: bool = false
-var _bot_time: float = 0.0
+@onready var _collision: CollisionShape3D = $CollisionShape3D
+@onready var _capsule: CapsuleShape3D = _collision.shape as CapsuleShape3D
+@onready var _hud: Hud = $Hud
 
 
 func _enter_tree() -> void:
-	# Хозяин игрока — тот, чей id записан в имени ноды.
-	# Authority проставляется и всем детям, включая NetworkSync и синхронизатор.
-	set_multiplayer_authority(name.to_int())
-	add_to_group(&"players")
+	# Хозяин игрока — тот, чей id записан в имени ноды. Ботов (отрицательное имя) ведёт хост.
+	# Authority проставляется и всем детям; Vitals и Inventory возвращают её хосту.
+	set_multiplayer_authority(maxi(name.to_int(), 1))
+	add_to_group(GROUP)
 
 
 func _ready() -> void:
-	if is_multiplayer_authority():
-		ready()
-	else:
-		ready_remote()
-
-
-func ready() -> void:
-	_camera.current = true
-	$Hud.visible = true
+	var is_mine: bool = is_local_human()
+	_camera.current = is_mine
 	# Своё тело не показываем, чтобы камера не смотрела изнутри капсулы.
-	_body.visible = false
-	_visor.visible = false
-	set_physics_process(true)
-	set_process_unhandled_input(true)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_body.visible = not is_mine
+	_visor.visible = not is_mine
+	set_process_unhandled_input(is_mine)
+	if is_mine:
+		_hud.setup(self)
+		inventory.weapon_added.connect(_on_weapon_added)
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		_hud.queue_free()
+		_weapon.make_remote()  # чужое оружие рисуем с обычной глубиной
+	vitals.downed.connect(_on_downed)
+	vitals.revived.connect(_on_revived)
+	vitals.died.connect(_on_died)
 
 
-func ready_remote() -> void:
-	_camera.current = false
-	$Hud.visible = false
-	# Чужое тело показываем.
-	_body.visible = true
-	_visor.visible = true
-	_weapon.make_remote()  # чужой пистолет рисуем с обычной глубиной
-	# Двигает чужого игрока не физика, а NetworkSync.
-	set_physics_process(false)
-	set_process_unhandled_input(false)
+## Мой собственный игрок, которым я управляю с клавиатуры. У ботов на хосте это false.
+func is_local_human() -> bool:
+	return is_multiplayer_authority() and name.to_int() > 0
 
+
+## Может ли игрок стрелять, бить, брать и выбрасывать вещи. Верно у хозяина и на хосте.
+func can_act() -> bool:
+	return vitals.is_active() and not bandager.is_bandaging
+
+
+## Откуда и куда игрок смотрит, без тряски камеры.
+func get_eyes() -> Transform3D:
+	return _head.global_transform
+
+
+## Урон принимает Vitals, а враги стучатся к игроку.
+func apply_damage(info: DamageInfo) -> void:
+	vitals.apply_damage(info)
+
+
+## Все тела игроков, чтобы лучи проходили сквозь них.
+static func get_all_rids(tree: SceneTree) -> Array[RID]:
+	var rids: Array[RID] = []
+	for player: Node in tree.get_nodes_in_group(GROUP):
+		if player is CollisionObject3D:
+			rids.append((player as CollisionObject3D).get_rid())
+	return rids
+
+
+# ---------- Кнопки ----------
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-motion.screen_relative.x * mouse_sensitivity)
-		_head.rotation.x = clampf(
-			_head.rotation.x - motion.screen_relative.y * mouse_sensitivity,
-			deg_to_rad(-85.0),
-			deg_to_rad(85.0)
-		)
+	if motion != null:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			_look(motion.screen_relative * mouse_sensitivity)
 	elif event.is_action_pressed(&"ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		# Первый клик только возвращает курсор в игру, без выстрела.
 		if event.is_pressed():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed(&"shoot"):
-		_weapon.try_fire(_camera, self)
+	elif vitals.is_dead:
+		if event.is_action_pressed(&"shoot"):
+			spectator.next(1)
+	elif event.is_action_pressed(&"ping"):
+		pinger.ping()  # лежачий тоже может показать, откуда идёт враг
+	elif event.is_action_released(&"interact"):
+		interactor.stop_hold()
+	elif event.is_action_released(&"bandage"):
+		bandager.stop()
 	elif event.is_action_pressed(&"flashlight"):
-		_flashlight.visible = not _flashlight.visible
-	elif _is_debug_key(event, KEY_B):
-		_is_bot = not _is_bot
-		print("Бот: ", "включён" if _is_bot else "выключен")
-	elif _is_debug_key(event, KEY_I):
-		NetworkTransformSync.debug_interpolation = not NetworkTransformSync.debug_interpolation
-		print("Интерполяция: ", "включена" if NetworkTransformSync.debug_interpolation else "выключена")
-	elif _is_debug_key(event, KEY_1):
-		Weapon.stage = Weapon.Stage.BARE
-	elif _is_debug_key(event, KEY_2):
-		Weapon.stage = Weapon.Stage.BASIC
-	elif _is_debug_key(event, KEY_3):
-		Weapon.stage = Weapon.Stage.JUICY
-	elif _is_debug_key(event, KEY_L):
-		_net_sync.debug_lag = not _net_sync.debug_lag
-		print("Рваная сеть: ", "включена" if _net_sync.debug_lag else "выключена")
+		is_flashlight_on = not is_flashlight_on
+	elif can_act():
+		_handle_action(event)
 
+
+func _handle_action(event: InputEvent) -> void:
+	if event.is_action_pressed(&"shoot"):
+		_weapon.try_fire(_camera, self)
+	elif event.is_action_pressed(&"interact"):
+		interactor.press()
+	elif event.is_action_pressed(&"bandage"):
+		interactor.stop_hold(false)
+		bandager.start()
+	elif event.is_action_pressed(&"drop"):
+		dropper.drop_selected()
+	elif event.is_action_pressed(&"slot_next"):
+		inventory.select(posmod(inventory.selected + 1, Inventory.SLOTS))
+	elif event.is_action_pressed(&"slot_previous"):
+		inventory.select(posmod(inventory.selected - 1, Inventory.SLOTS))
+	else:
+		for i in Inventory.SLOTS:
+			if event.is_action_pressed(StringName("slot_%d" % (i + 1))):
+				inventory.select(i)
+
+
+## Поднятое оружие сразу берём в руки, если они пусты. Занятые руки не трогаем.
+func _on_weapon_added(slot: int) -> void:
+	if inventory.get_selected() == null:
+		inventory.select(slot)
+
+
+func _look(offset: Vector2) -> void:
+	if vitals.is_dead:
+		spectator.turn(offset)
+		return
+	rotate_y(-offset.x)
+	var limit: float = deg_to_rad(MAX_PITCH)
+	_head.rotation.x = clampf(_head.rotation.x - offset.y, -limit, limit)
+
+
+func _read_movement() -> void:
+	move_input = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	wants_sprint = Input.is_action_pressed(&"sprint")
+	wants_crouch = Input.is_action_pressed(&"crouch")
+	wants_jump = Input.is_action_just_pressed(&"jump")
+
+
+# ---------- Движение ----------
 
 func _physics_process(delta: float) -> void:
+	_update_posture(delta)
+	# Чужого игрока двигает не физика, а NetworkSync.
+	if not is_multiplayer_authority() or vitals.is_dead:
+		return
+	if is_local_human():
+		_read_movement()
+	_update_crouch()
+	is_sprinting = _can_sprint()
+	if is_sprinting:
+		vitals.drain_stamina(stats.sprint_cost * delta)
+
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-	elif Input.is_action_just_pressed(&"jump"):
-		velocity.y = jump_velocity
+	elif wants_jump and can_act() and not is_crouching:
+		velocity.y = stats.jump_velocity
+		_make_noise(NoiseEvent.Kind.JUMP)
+	wants_jump = false
 
-	var input: Vector2
-	if _is_bot:
-		_bot_time += delta
-		input = Vector2(0.0, -1.0)  # всегда бежим вперёд...
-		rotate_y(0.8 * delta)  # ...и плавно поворачиваем = бег по кругу
-		if is_on_floor() and fmod(_bot_time, 3.0) < delta:  # прыжок раз в 3 с
-			velocity.y = jump_velocity
-	else:
-		input = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
-	var direction: Vector3 = global_basis * Vector3(input.x, 0.0, input.y)
-	var speed: float = sprint_speed if Input.is_action_pressed(&"sprint") else walk_speed
-	var accel: float = acceleration if is_on_floor() else air_acceleration
-	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	horizontal = horizontal.move_toward(direction * speed, accel * delta)
+	var direction: Vector3 = global_basis * Vector3(move_input.x, 0.0, move_input.y)
+	var accel: float = stats.acceleration if is_on_floor() else stats.air_acceleration
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	horizontal = horizontal.move_toward(direction * _get_speed(), accel * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	move_and_slide()
+	_count_steps(delta)
 
 
-func _is_debug_key(event: InputEvent, key: Key) -> bool:
-	var key_event: InputEventKey = event as InputEventKey
-	return key_event != null and key_event.is_pressed() and not key_event.is_echo() \
-		and key_event.physical_keycode == key
+func _get_speed() -> float:
+	if vitals.is_downed:
+		return stats.crawl_speed
+	if is_crouching or bandager.is_bandaging:
+		return stats.crouch_speed
+	return stats.sprint_speed if is_sprinting else stats.walk_speed
+
+
+## Бежать можно только вперёд, стоя и пока есть силы.
+func _can_sprint() -> bool:
+	return wants_sprint and move_input.y < 0.0 and can_act() and not is_crouching \
+		and not vitals.is_exhausted
+
+
+func _update_crouch() -> void:
+	if wants_crouch or not is_crouching:
+		is_crouching = wants_crouch and not vitals.is_downed
+	else:
+		# Встаём, только если над головой есть место.
+		is_crouching = test_move(global_transform, Vector3.UP * (stats.stand_height - stats.crouch_height))
+
+
+func _count_steps(delta: float) -> void:
+	if not is_on_floor() or is_crouching or vitals.is_downed:
+		_step_distance = 0.0
+		return
+	var moved: Vector3 = get_real_velocity() * delta
+	_step_distance += Vector2(moved.x, moved.z).length()
+	if _step_distance >= (stats.run_step_length if is_sprinting else stats.walk_step_length):
+		_step_distance = 0.0
+		var kind := NoiseEvent.Kind.RUN if is_sprinting else NoiseEvent.Kind.STEP
+		stepped.emit(kind)
+		_make_noise(kind)
+
+
+func _make_noise(kind: NoiseEvent.Kind) -> void:
+	NoiseBus.report(kind, global_position + Vector3.UP * NOISE_HEIGHT)
+
+
+# ---------- Поза ----------
+
+## Позу каждый считает у себя по is_crouching и Vitals: по сети высота головы не идёт.
+func _update_posture(delta: float) -> void:
+	var height: float = stats.stand_height
+	var eyes: float = stats.stand_eyes
+	var is_lying: bool = not vitals.is_active()
+	if is_lying:
+		height = stats.downed_height
+		eyes = stats.downed_eyes
+	elif is_crouching:
+		height = stats.crouch_height
+		eyes = stats.crouch_eyes
+	_head.position.y = move_toward(_head.position.y, eyes, POSTURE_SPEED * delta)
+	if _capsule.height != height:
+		_capsule.height = height
+		_collision.position.y = height / 2.0
+	_body.rotation.x = PI / 2.0 if is_lying else 0.0
+	_body.position.y = _capsule.radius if is_lying else height / 2.0
+	_body.scale.y = 1.0 if is_lying else height / stats.stand_height
+
+
+func _set_flashlight(value: bool) -> void:
+	is_flashlight_on = value
+	if is_node_ready():
+		_flashlight.visible = value
+
+
+# ---------- Падение и смерть, у всех игроков ----------
+
+func _on_downed() -> void:
+	interactor.stop_hold(false)
+	_weapon.visible = false
+
+
+func _on_revived() -> void:
+	_weapon.visible = true
+
+
+func _on_died() -> void:
+	interactor.stop_hold(false)
+	_weapon.visible = false
+	is_flashlight_on = false
+	velocity = Vector3.ZERO
+	dropper.drop_all()
+	# Тело остаётся лежать, но никому не мешает и врагам не стена.
+	_collision.set_deferred(&"disabled", true)
+	if is_local_human():
+		_body.visible = true
+		spectator.start(self)

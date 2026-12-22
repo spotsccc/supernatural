@@ -69,11 +69,14 @@ static func burst(owner: Node3D, center: Vector3, direction: Vector3) -> void:
 static func pool_later(owner: Node3D, get_position: Callable) -> void:
 	if not decals_enabled:
 		return
+	# Труп за эту секунду могут убрать, поэтому помним номер, а не саму ноду.
+	var owner_id: int = owner.get_instance_id()
 	owner.get_tree().create_timer(POOL_DELAY, false).timeout.connect(func() -> void:
-		if not is_instance_valid(owner) or not owner.is_inside_tree():
+		var body: Node3D = instance_from_id(owner_id) as Node3D
+		if body == null or not body.is_inside_tree():
 			return
 		var position: Vector3 = get_position.call()
-		_spawn_splat(owner, owner.get_tree().current_scene, position + Vector3.UP * 0.3, randf_range(2.2, 2.7), 6.0))
+		_spawn_splat(body, body.get_tree().current_scene, position + Vector3.UP * 0.3, randf_range(2.2, 2.7), 6.0))
 
 
 ## Рваный обрубок: им закрываем шею, когда головы больше нет.

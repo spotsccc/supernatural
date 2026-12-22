@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/run/run_overlay.gd" id="script"]
+[ext_resource type="Theme" path="res://game/ui/theme/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://game/ui/run/pause_menu.tscn" id="pause_menu"]
+[ext_resource type="PackedScene" path="res://game/ui/run/results_screen.tscn" id="results_screen"]
+[ext_resource type="PackedScene" path="res://game/ui/run/loading_screen.tscn" id="loading_screen"]
+
+[node name="RunOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 50
+script = ExtResource("script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="PauseMenu" parent="Root" instance=ExtResource("pause_menu")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="ResultsScreen" parent="Root" instance=ExtResource("results_screen")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="LoadingScreen" parent="Root" instance=ExtResource("loading_screen")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

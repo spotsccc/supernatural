@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/run/loading_screen.gd" id="script"]
+
+[node name="LoadingScreen" type="ColorRect"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.016, 0.043, 0.051, 1)
+script = ExtResource("script")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(420, 0)
+
+[node name="Title" type="Label" parent="Center/Box"]
+layout_mode = 2
+theme_type_variation = &"ScreenTitle"
+text = "Дорога в город"
+horizontal_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 6)
+max_value = 1.0
+show_percentage = false
+
+[node name="Status" type="Label" parent="Center/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Hint"
+horizontal_alignment = 1

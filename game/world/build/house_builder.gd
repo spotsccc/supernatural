@@ -30,7 +30,8 @@ func build(id: String, p_plan: Dictionary) -> House:
 	var size: Vector2 = plan.size
 	var bottom: float = P.FLOOR - P.STOREY - 0.3 if plan.has("basement") else -0.3
 	var top: float = P.FLOOR + plan.storeys * P.STOREY
-	root.bounds = AABB(Vector3(-size.x * 0.5 - 0.35, bottom, -size.y * 0.5 - 0.35), Vector3(size.x + 0.7, top - bottom, size.y + 0.7))
+	# До внутренней стороны стен: отсюда враги отмеряют метр, на который достают за порог.
+	root.bounds = AABB(Vector3((P.WALL - size.x) * 0.5, bottom, (P.WALL - size.y) * 0.5), Vector3(size.x - P.WALL, top - bottom, size.y - P.WALL))
 
 	for level: int in plan.levels:
 		_floor(level)
