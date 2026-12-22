@@ -114,10 +114,10 @@ func _place_yard_loot() -> void:
 
 
 func _place_sleepers(filler: InteriorFiller, counts: Vector2i) -> void:
-	for i in counts.x + counts.y:
+	var beds: Array[Transform3D] = filler.get_beds(counts.x, counts.y)
+	for i in beds.size():
 		var scene: PackedScene = NIGHT_STATS.zombie_scene if i < counts.x else NIGHT_STATS.ghoul_scene
 		var enemy: Enemy = scene.instantiate()
 		enemy.state = Enemy.State.SLEEPING
-		enemy.position = filler.sleep_points[i]
-		enemy.rotation.y = filler.rng.randf() * TAU
+		enemy.transform = beds[i]
 		_enemies.add_child(enemy, true)

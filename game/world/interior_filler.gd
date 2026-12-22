@@ -31,6 +31,10 @@ const FURNITURE: Dictionary = {
 const EMPTY_CHANCE: float = 0.12
 const CHEST_CHANCE: float = 0.22
 const CEILING: float = 2.8
+## Дальше этого соседи спящему не мешают, и место с поворотом выбирает зерно.
+const BED_SPACE: float = 1.2
+const ITEM_GAIN: float = 0.75
+const BED_ATTEMPTS: int = 16
 
 var interior: HouseInterior
 var rng: RandomNumberGenerator
@@ -39,7 +43,8 @@ var root: Node3D
 ## Открытые места для вещей, в мировых координатах.
 var spots: Array[Vector3] = []
 var chests: Array[Chest] = []
-var sleep_points: Array[Vector3] = []
+## Номера точек сна в interior, перемешанные по зерну.
+var sleep_order: Array[int] = []
 
 var _roles: PackedStringArray = []
 
@@ -62,8 +67,8 @@ func fill(p_interior: HouseInterior, p_rng: RandomNumberGenerator) -> void:
 	_walls()
 	for point: Vector3 in interior.floor_points:
 		spots.append(interior.to_global(point + Vector3(0, 0.08, 0)))
-	for point: Vector3 in _shuffled(Array(interior.sleep_points)):
-		sleep_points.append(interior.to_global(point))
+	for index: int in _shuffled(range(interior.sleep_points.size())):
+		sleep_order.append(index)
 	for door: Door in interior.get_doors():
 		door.reset(rng.randf() < 0.35, false)
 
@@ -205,3 +210,69 @@ func _shuffled(list: Array) -> Array:
 		list[i] = list[swap]
 		list[swap] = held
 	return list
+
+
+## Места для спящих: сначала зомби, потом вурдалаки, в мировых координатах.
+## Зомби лежит вытянувшись, поэтому точку, где он задел бы соседа, пропускаем.
+func get_beds(zombies: int, ghouls: int) -> Array[Transform3D]:
+	var result: Array[Transform3D] = []
+	var result_space: float = -1.0
+	for attempt in BED_ATTEMPTS:
+		var beds: Array[Transform3D] = []
+		var space: float = _lay_out(zombies, ghouls, beds)
+		if space > result_space:
+			result_space = space
+			result = beds
+		if space >= BED_SPACE:
+			break
+		# В тесном доме первые могли занять место неудачно: начинаем с других точек.
+		sleep_order.assign(_shuffled(sleep_order))
+	return result
+
+
+## Заполняет beds и отвечает, сколько места осталось самому стеснённому.
+func _lay_out(zombies: int, ghouls: int, beds: Array[Transform3D]) -> float:
+	var worst: float = BED_SPACE
+	var bodies: Array[Vector3] = []
+	var free: Array[int] = sleep_order.duplicate()
+	for i in zombies + ghouls:
+		var is_zombie: bool = i < zombies
+		var best: float = -1.0
+		var best_index: int = -1
+		var best_yaw: float = 0.0
+		for index: int in free:
+			var point: Vector3 = interior.sleep_points[index]
+			var yaws: Array = _shuffled(Array(interior.sleep_yaws[index])) if is_zombie else [rng.randf() * TAU]
+			for yaw: float in yaws:
+				var space: float = _space_around(_spine(point, yaw, is_zombie), bodies)
+				if space > best:
+					best = space
+					best_index = index
+					best_yaw = yaw
+			if best >= BED_SPACE:
+				break
+		free.erase(best_index)
+		var place: Vector3 = interior.sleep_points[best_index]
+		bodies.append_array(_spine(place, best_yaw, is_zombie))
+		beds.append(interior.global_transform * Transform3D(Basis(Vector3.UP, best_yaw), place))
+		worst = minf(worst, best)
+	return worst
+
+
+## Точки вдоль тела: у зомби от ног до макушки, вурдалак свернулся вокруг одной.
+static func _spine(point: Vector3, yaw: float, is_zombie: bool) -> Array[Vector3]:
+	if not is_zombie:
+		return [point]
+	var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3.FORWARD
+	return [point - back * 0.3, point, point + back * 0.45, point + back * 0.85, point + back * 1.25]
+
+
+## Сколько места до соседей и до вещей на полу. Вещи меньше тела, им хватает меньшего.
+func _space_around(spine: Array[Vector3], bodies: Array[Vector3]) -> float:
+	var space: float = BED_SPACE
+	for part: Vector3 in spine:
+		for other: Vector3 in bodies:
+			space = minf(space, part.distance_to(other))
+		for item: Vector3 in interior.floor_points:
+			space = minf(space, part.distance_to(item) + ITEM_GAIN)
+	return space

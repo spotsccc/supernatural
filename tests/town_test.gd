@@ -2,16 +2,28 @@ extends Node3D
 ## Проверка города на многих зёрнах: лут ровно по таблице, всё достижимо, улики верные,
 ## а по дверям, крыльцу и лестницам проходит настоящая капсула игрока.
 ## godot --headless --fixed-fps 60 --path . res://tests/town_test.tscn -- [сколько зёрен] [с какого]
+## run_all.sh делит зёрна на четыре процесса. То, что от зёрен не зависит, проверяет только первый.
 
 const TOWN: PackedScene = preload("res://game/world/town.tscn")
 const EYE: float = 1.62
 const WORLD: int = 1
 const WALK_SPEED: float = 4.0
+const NIGHT_STATS: NightStats = preload("res://game/night/night_stats.tres")
+## Заглушки врагов из теста ночи: встают в десятки раз быстрее настоящих моделей.
+const STUB_ZOMBIE: PackedScene = preload("res://game/night/stub/stub_zombie.tscn")
+const STUB_GHOUL: PackedScene = preload("res://game/night/stub/stub_ghoul.tscn")
+## Кость должна лежать не ближе к стене или мебели, в метрах.
+const BONE_RADIUS: float = 0.08
 
 var _failed: int = 0
 var _town: Town
 var _map: RID
 var _start: Vector3
+## Сеток всего две, и точки в домах повторяются, поэтому долгий поиск пути от старта помним.
+var _connected: Dictionary[Array, bool] = {}
+## Где кости спящего в его осях.
+var _zombie_bones: Array[Vector3] = []
+var _ghoul_bones: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -26,26 +38,42 @@ func _ready() -> void:
 	NavigationServer3D.region_set_use_async_iterations((_town.get_node(^"Navigation") as NavigationRegion3D).get_rid(), false)
 	_start = (get_tree().get_nodes_in_group(&"player_spawns")[0] as Node3D).global_position
 	_test_markers()
-	var big_houses: int = 0
+	_zombie_bones = await _measure_sleeper(NIGHT_STATS.zombie_scene)
+	_ghoul_bones = await _measure_sleeper(NIGHT_STATS.ghoul_scene)
+	# Дальше проверяем места, а не самих врагов. Свойства константы менять нельзя, а ресурс общий.
+	var stats: NightStats = NIGHT_STATS
+	stats.zombie_scene = STUB_ZOMBIE
+	stats.ghoul_scene = STUB_GHOUL
+	_town.get_node(^"Enemies").process_mode = Node.PROCESS_MODE_DISABLED
+	var had_big_house: bool = _town.plan.has_big_house
 	for run_seed in range(first, first + count):
 		var enemy: RunState.StrongEnemy = (run_seed % 2) as RunState.StrongEnemy
 		_town.build(run_seed, enemy)
-		# Сетка меняется вместе с большим домом, карте нужно время её подхватить.
-		for i in 3:
+		# Новая мебель встаёт в физику за кадр, а карте на смену сетки с большим домом нужно три.
+		for i in 1 if _town.plan.has_big_house == had_big_house else 3:
 			await get_tree().physics_frame
-		big_houses += int(_town.plan.has_big_house)
+		had_big_house = _town.plan.has_big_house
 		_test_loot(run_seed)
 		_test_sleepers(run_seed)
 		_test_clues(run_seed, enemy)
+		if run_seed == first:
+			_test_all_beds(run_seed)
 		if _failed > 20:
 			break
-	var share: float = float(big_houses) / count
-	_check("доля городов с большим домом около 35 %%, вышло %.2f" % share, absf(share - 0.35) < 0.12 or count < 100, true)
-	_test_repeat()
-	await _test_hands()
-	await _test_walk()
+	if first == 1:
+		_test_big_house_share()
+		_test_repeat()
+		await _test_hands()
+		await _test_walk()
 	print("Город, зёрен %d: " % count, "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
 	get_tree().quit(mini(_failed, 1))
+
+
+func _test_big_house_share() -> void:
+	var big_houses: int = 0
+	for run_seed in range(1, 1001):
+		big_houses += int(TownPlan.create(run_seed, RunState.StrongEnemy.GHOST, Town.STATS).has_big_house)
+	_check("доля городов с большим домом около 35 %%, вышло %.3f" % (big_houses / 1000.0), absf(big_houses / 1000.0 - 0.35) < 0.05, true)
 
 
 func _test_markers() -> void:
@@ -114,8 +142,11 @@ func _can_take(point: Vector3) -> bool:
 
 
 func _is_connected(point: Vector3) -> bool:
-	var path: PackedVector3Array = NavigationServer3D.map_get_path(_map, _start, point, false)
-	return not path.is_empty() and path[-1].distance_to(point) < 0.3
+	var key: Array = [_town.plan.has_big_house, point.snappedf(0.01)]
+	if not _connected.has(key):
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(_map, _start, point, false)
+		_connected[key] = not path.is_empty() and path[-1].distance_to(point) < 0.3
+	return _connected[key]
 
 
 func _test_sleepers(run_seed: int) -> void:
@@ -127,11 +158,77 @@ func _test_sleepers(run_seed: int) -> void:
 	_check("зерно %d: зомби и вурдалаки" % run_seed, total, Vector2i(20, 12))
 	var enemies: Array[Node] = _town.get_node(^"Enemies").get_children()
 	_check("зерно %d: врагов всего" % run_seed, enemies.size(), 42 if _town.plan.has_big_house else 32)
+	var bodies: Array[Array] = []
 	for enemy: Node3D in enemies:
+		var is_zombie: bool = enemy.scene_file_path == STUB_ZOMBIE.resource_path
+		_check_bed("зерно %d" % run_seed, enemy.global_transform, _zombie_bones if is_zombie else _ghoul_bones)
+		bodies.append((_zombie_bones if is_zombie else _ghoul_bones).map(func(bone: Vector3) -> Vector3: return enemy.global_transform * bone))
 		var foot: Vector3 = NavigationServer3D.map_get_closest_point(_map, enemy.global_position)
 		if House.find_at(get_tree(), enemy.global_position) == null or foot.distance_to(enemy.global_position) > 0.35 or not _is_connected(foot):
 			_fail("зерно %d: спящий в точке %s недостижим, сетка в %.2f м" % [run_seed, enemy.global_position, foot.distance_to(enemy.global_position)])
 		_check("зерно %d: враг спит" % run_seed, (enemy as Enemy).state, Enemy.State.SLEEPING)
+	for i in bodies.size():
+		for k in i:
+			if enemies[i].global_position.distance_to(enemies[k].global_position) < 3.0 and _is_overlapping(bodies[i], bodies[k]):
+				_fail("зерно %d: спящие лежат друг на друге в %s" % [run_seed, enemies[i].global_position.snappedf(0.01)])
+
+
+func _is_overlapping(one: Array, other: Array) -> bool:
+	for a: Vector3 in one:
+		for b: Vector3 in other:
+			if a.distance_to(b) < 0.1:
+				return true
+	return false
+
+
+## Настоящий враг засыпает далеко за городом, и мы запоминаем, где у него голова, руки и ноги.
+func _measure_sleeper(scene: PackedScene) -> Array[Vector3]:
+	var enemy: Enemy = scene.instantiate()
+	enemy.state = Enemy.State.SLEEPING
+	enemy.position = Vector3(0, 0, 500)
+	add_child(enemy)
+	for i in 30:
+		await get_tree().physics_frame
+	var bones: Array[Vector3] = []
+	for skeleton: Skeleton3D in enemy.find_children("*", "Skeleton3D", true, false):
+		var to_enemy: Transform3D = enemy.global_transform.affine_inverse() * skeleton.global_transform
+		for i in skeleton.get_bone_count():
+			bones.append(to_enemy * skeleton.get_bone_global_pose(i).origin)
+	_check("%s: кости найдены" % enemy.name, bones.size() > 10, true)
+	enemy.free()
+	return bones
+
+
+## Все точки сна со всеми разрешёнными поворотами, а не только занятые в этом забеге.
+func _test_all_beds(run_seed: int) -> void:
+	for interior: HouseInterior in _town.get_interiors():
+		for i in interior.sleep_points.size():
+			for yaw: float in interior.sleep_yaws[i]:
+				var bed := interior.global_transform * Transform3D(Basis(Vector3.UP, yaw), interior.sleep_points[i])
+				_check_bed("зерно %d, дом «%s», точка %d" % [run_seed, interior.title, i], bed, _zombie_bones)
+				_check_bed("зерно %d, дом «%s», точка %d" % [run_seed, interior.title, i], bed, _ghoul_bones)
+
+
+## Ни одна кость не в стене, не в мебели и не за стеной.
+func _check_bed(title: String, bed: Transform3D, bones: Array[Vector3]) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = BONE_RADIUS
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = ball
+	query.collision_mask = WORLD
+	var middle: Vector3 = bed.origin + Vector3(0, 0.25, 0)
+	for bone: Vector3 in bones:
+		var point: Vector3 = bed * bone
+		# Лежащее тело касается пола, поэтому смотрим чуть выше него.
+		point.y = maxf(point.y, bed.origin.y + BONE_RADIUS + 0.05)
+		query.transform.origin = point
+		var ray := PhysicsRayQueryParameters3D.create(middle, point, WORLD)
+		if not space.intersect_shape(query, 1).is_empty() or not space.intersect_ray(ray).is_empty():
+			var hit: Array[Dictionary] = space.intersect_shape(query, 1)
+			var what: String = str((hit[0].collider as Node).get_path()).right(50) if not hit.is_empty() else "стену по пути"
+			_fail("%s: спящий в %s упирается в %s (%s)" % [title, bed.origin.snappedf(0.01), point.snappedf(0.01), what])
+			return
 
 
 func _test_clues(run_seed: int, enemy: RunState.StrongEnemy) -> void:
