@@ -88,7 +88,8 @@ func _physics_process(delta: float) -> void:
 
 ## Запинка и анимация идут у всех игроков: походка почти замирает и плавно разгоняется обратно.
 func _process(delta: float) -> void:
-	if not is_alive():
+	# У клиента сообщение о смерти может обогнать здоровье: тело уже падает, а числа ещё живые.
+	if not is_alive() or _is_fallen:
 		return
 	_animator.is_snuffing = state == State.HUNTING and _is_at_altar()
 	_animator.tick(delta, global_position)
