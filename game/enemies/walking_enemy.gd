@@ -14,6 +14,15 @@ const STAGGER_ANIM_SPEED: float = 0.1  # насколько замедляетс
 const KNOCK_SPEED: float = 1.3  # с какой скоростью враг отшатывается от пули, м/с
 const KNOCK_MAX: float = 7.0  # быстрее не отлетит, сколько бы попаданий ни сложилось
 const KNOCK_DECAY: float = 8.0  # как быстро он тормозит, 1/с
+## Сильнее этого толчка (дробовик) труп отлетает по физике, а не по анимации.
+const RAGDOLL_KNOCK: float = 4.0
+## Сколько места нужно телу, чтобы упасть по анимации, м.
+const DEATH_ROOM: float = 1.6
+## Сколько ждать от хоста, как именно враг умер. Не дождались — тело просто оседает.
+const DEATH_WAIT: float = 0.25
+const FAST_RUN: float = 3.0  # м/с
+const ALTAR_GROUP: StringName = &"altar"
+const ALTAR_DISTANCE: float = 2.2
 const SAW_REACTION_TIME: float = 0.25  # пила режет 10 раз в секунду, а дёргаемся реже
 
 ## Надпись с числом здоровья над головой. Для отладки.
@@ -35,6 +44,8 @@ var _rise_left: float = 0.0  # встаёт или кричит, с места �
 var _saw_reaction_left: float = 0.0
 var _knock_velocity: Vector3 = Vector3.ZERO
 var _last_state: State = State.HUNTING
+var _state_before_death: State = State.HUNTING
+var _is_fallen: bool = false  # труп уже падает: анимацией или куклой
 
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _label: Label3D = $HealthLabel
@@ -79,6 +90,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not is_alive():
 		return
+	_animator.is_snuffing = state == State.HUNTING and _is_near_altar()
 	_animator.tick(delta, global_position)
 	if _stagger_left > 0.0:
 		_stagger_left = maxf(_stagger_left - delta, 0.0)
@@ -157,26 +169,51 @@ func _on_killed(info: DamageInfo) -> void:
 func _send_hit(info: DamageInfo, killed: bool) -> void:
 	if info.direction == Vector3.ZERO:
 		return
-	_show_hit.rpc(to_local(info.point), global_basis.inverse() * info.direction, killed, _knock_of(info))
+	var knock: float = _knock_of(info)
+	var death: StringName = _choose_death(info.direction, knock) if killed else &""
+	_show_hit.rpc(to_local(info.point), global_basis.inverse() * info.direction, killed, knock, death)
 
 
-## Силу толчка задаёт оружие. Если не задало, враг отшатывается как от обычной пули.
+## Как упасть: выбирает хост, чтобы труп у всех лежал в одном месте. Пусто — тряпичной куклой.
+## Готовые смерти сняты для идущего вперёд и для стоящего лицом к стрелку, остальное честнее покажет физика.
+func _choose_death(direction: Vector3, knock: float) -> StringName:
+	if _state_before_death != State.HUNTING or knock >= RAGDOLL_KNOCK or randf() >= stats.animated_death_share:
+		return &""
+	var forward: Vector3 = global_basis.z.normalized()
+	var speed: float = _animator.get_speed()
+	var fitting: Array[StringName] = []
+	if speed >= stats.fall_forward_speed and _animator.has_own(&"death_a") and _has_room(forward):
+		fitting.append(&"death_a")
+	# Кто бежит во весь опор, на спину от пули не опрокинется.
+	if speed < FAST_RUN and forward.dot(direction) < -0.5 and _animator.has_own(&"death_b") and _has_room(-forward):
+		fitting.append(&"death_b")
+	return &"" if fitting.is_empty() else fitting.pick_random()
+
+
+## Ровный пол и нет стены: анимация про дом ничего не знает и уронила бы тело сквозь стену.
+func _has_room(direction: Vector3) -> bool:
+	var chest: Vector3 = global_position + Vector3.UP * 0.4
+	var end: Vector3 = chest + direction * DEATH_ROOM
+	if is_wall_between(chest, end):
+		return false
+	var floor_hit: Dictionary = cast_to_world(end, end + Vector3.DOWN * 0.8)
+	return not floor_hit.is_empty() and absf((floor_hit["position"] as Vector3).y - global_position.y) < 0.1
+
+
+## Силу толчка задаёт оружие. Сцены съёмки оружия не знают, там враг отшатывается как от обычной пули.
 func _knock_of(info: DamageInfo) -> float:
-	var knockback: Variant = info.get(&"knockback")
-	if knockback == null or info.source == DamageInfo.Source.OTHER:
-		return KNOCK_SPEED
-	return knockback
+	return KNOCK_SPEED if info.source == DamageInfo.Source.OTHER else info.knockback
 
 
 ## Выполняется у всех. Вызвать может только хост (authority врага).
 @rpc("authority", "call_local", "reliable")
-func _show_hit(local_point: Vector3, local_direction: Vector3, killed: bool, knock: float) -> void:
+func _show_hit(local_point: Vector3, local_direction: Vector3, killed: bool, knock: float, death: StringName) -> void:
 	var point: Vector3 = to_global(local_point)
 	var direction: Vector3 = (global_basis * local_direction).normalized()
 	var hitbox: Hitbox = _body.nearest_hitbox(point)
 	var is_head: bool = hitbox != null and hitbox.group == Hitbox.Group.HEAD
 	if killed:
-		_die(point, direction)
+		_fall(point, direction, knock, death)
 		HitEffects.kill(self, point, direction, hitbox)
 		HitEffects.pool_later(self, _body.chest_position)
 		if is_head and HitEffects.gore_enabled:
@@ -207,9 +244,32 @@ func _apply_knock(delta: float) -> void:
 		_mover.shift(_knock_velocity * delta, delta)
 
 
-func _die(point: Vector3, direction: Vector3) -> void:
-	_animator.stop()  # замираем в текущей позе, дальше кости двигает физика
-	_body.start_ragdoll(point, direction)
+## Здоровье кончилось. Замираем в текущей позе и ждём от хоста, как падать.
+func _die() -> void:
+	_animator.stop()
+	_body.set_hitboxes_enabled(false)
+	await get_tree().create_timer(DEATH_WAIT, false, true).timeout
+	if not _is_fallen:
+		_fall(global_position + Vector3.UP, Vector3.ZERO, 0.0, &"")
+
+
+## Падаем готовой анимацией, если её выбрал хост, иначе кости двигает физика.
+func _fall(point: Vector3, direction: Vector3, knock: float, death: StringName) -> void:
+	_body.set_hitboxes_enabled(false)
+	if not death.is_empty() and not _is_fallen:
+		_animator.play_death(death)
+	else:
+		_animator.stop()
+		_body.start_ragdoll(point, direction, knock)
+	_is_fallen = true
+
+
+func _is_near_altar() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(ALTAR_GROUP):
+		var offset: Vector3 = (node as Node3D).global_position - global_position
+		if Vector2(offset.x, offset.z).length() <= ALTAR_DISTANCE:
+			return true
+	return false
 
 
 # --- Состояние ---
@@ -229,6 +289,7 @@ func _set_state(value: State) -> void:
 	var previous: State = _last_state
 	_last_state = value
 	if value == State.DEAD:
+		_state_before_death = previous
 		_voice.on_state(previous, value)
 		return
 	_animator.show_state(previous, value)
@@ -250,8 +311,7 @@ func _update_visuals() -> void:
 	_label.visible = show_health and health > 0
 	# Во время физического шага форму менять нельзя, поэтому через set_deferred.
 	_shape.set_deferred(&"disabled", health <= 0)
-	# HP и сообщение о попадании идут по сети разными путями и могут прийти в любом порядке.
-	# Если HP уже 0, а толчка ещё не было, тело просто оседает; толчок добавится, когда придёт.
-	# Так же видит труп и игрок, подключившийся позже.
-	if health <= 0:
-		_die(global_position + Vector3.UP, Vector3.ZERO)
+	# HP и сообщение о попадании идут по сети разными путями и могут прийти в любом порядке,
+	# поэтому _die немного ждёт сообщения. Игрок, подключившийся позже, увидит осевшее тело.
+	if health <= 0 and not _is_fallen:
+		_die()

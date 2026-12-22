@@ -12,4 +12,6 @@ attack_range = 1.6
 attack_windup = 0.45
 attack_time = 0.9
 turn_speed = 6.0
+fall_forward_speed = 1.0
+animated_death_share = 0.6
 weave_angle = 0.0
