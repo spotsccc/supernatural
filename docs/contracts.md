@@ -15,6 +15,7 @@
 | Лобби и слоты | `game/network/lobby.gd` | `Lobby.slots`. Сигнал `bot_needed` просит бота. Подробнее в [network.md](network.md). |
 | Появление игроков | `game/network/player_spawner.gd` | Места старта — `Marker3D` в группе `player_spawns`. |
 | Итоги забега | `game/network/run_stats.gd` | Подъём: `RunStats.add_revive(id_спасателя, id_поднятого)`. Убийства считаются сами по сигналу `Enemy.died`. |
+| Город | `game/world/town.gd` | Дома, лут, спящие и улики по зерну. Подробнее в [town.md](town.md). |
 
 Игроки лежат в группе `players`. Имя ноды — id игрока в сети, у ботов отрицательное число.
 У игрока есть нода `Vitals` со свойствами `is_downed`, `is_dead` и сигналами `downed`, `revived`, `died`. Враги выбирают целью только тех, у кого оба свойства `false`.

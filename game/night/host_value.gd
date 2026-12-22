@@ -10,8 +10,17 @@ var value: Variant
 
 
 func _ready() -> void:
-	if not multiplayer.is_server():
-		_request.rpc_id(1)
+	if multiplayer.is_server():
+		return
+	# Город грузится на паузе, и хост входит в него последним: до снятия паузы отвечать некому.
+	if get_tree().paused:
+		RunLoader.run_started.connect(_ask, CONNECT_ONE_SHOT)
+	else:
+		_ask()
+
+
+func _ask() -> void:
+	_request.rpc_id(1)
 
 
 ## Хост: записать и разослать. Одинаковое значение второй раз не шлём.

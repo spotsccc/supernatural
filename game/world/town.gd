@@ -1,24 +1,123 @@
+class_name Town
 extends Node3D
-## Город. Хост создаёт врагов, EnemySpawner копирует их клиентам. Игроков создаёт PlayerSpawner.
+## Город. По зерну забега выбирает, стоит ли большой дом, и обставляет дома; хост раскладывает
+## вещи и спящих. Игроков создаёт PlayerSpawner.
 
-const ZOMBIE_SCENE: PackedScene = preload("res://game/enemies/zombie/zombie.tscn")
-const ZOMBIE_POINT: Vector3 = Vector3(0.0, 0.0, 40.0)
-const ZOMBIE_RESPAWN_TIME: float = 2.0
+const STATS: TownStats = preload("res://game/world/town_stats.tres")
+## Сцены врагов общие с ночью: днём спят те же, кто ночью приходит.
+const NIGHT_STATS: NightStats = preload("res://game/night/night_stats.tres")
+const NOTE_TEXT: String = "Записка: «Мясник услышал нас. Винтовка спрятана там, где висит вывеска „%s“»"
+## Сколько вещей помещается в сундук.
+const CHEST_SIZE: int = 3
+const CHEST_SHARE: float = 0.4
+
+## План текущего забега. Известен всем, но вещи и врагов по нему ставит хост.
+var plan: TownPlan
+
+var _built_seed: int = -1
 
 @onready var _enemies: Node3D = $Enemies
+@onready var _items: Node3D = $Items
+@onready var _houses: Node3D = $Houses
+@onready var _big_house: Node3D = $Houses/BigHouse
+@onready var _empty_lot: Node3D = $EmptyLot
+@onready var _navigation: TownNavigation = $Navigation
 
 
 func _ready() -> void:
+	RunState.phase_changed.connect(_on_phase_changed)
+	build(RunState.run_seed, RunState.strong_enemy)
+
+
+func _exit_tree() -> void:
+	for node: Node3D in [_big_house, _empty_lot]:
+		if not node.is_inside_tree():
+			node.free()
+
+
+## Зерно обычно известно до загрузки города. Если забег начали позже, обставляем заново.
+func _on_phase_changed(phase: RunState.Phase) -> void:
+	if phase == RunState.Phase.DAY and RunState.run_seed != _built_seed:
+		build(RunState.run_seed, RunState.strong_enemy)
+
+
+## Расставить всё по зерну. Повторный вызов убирает прежнюю расстановку.
+func build(run_seed: int, enemy: RunState.StrongEnemy) -> void:
+	_built_seed = run_seed
+	plan = TownPlan.create(run_seed, enemy, STATS)
+	_show(_big_house, _houses, plan.has_big_house)
+	_show(_empty_lot, self, not plan.has_big_house)
+	_navigation.choose(plan.has_big_house)
 	if multiplayer.is_server():
-		_add_zombie()
+		for node: Node in _items.get_children() + _enemies.get_children():
+			node.get_parent().remove_child(node)
+			node.queue_free()
+		_place_yard_loot()
+	for interior: HouseInterior in get_interiors():
+		_fill(interior, run_seed)
 
 
-## Врагов создаёт только хост, а EnemySpawner копирует их клиентам.
-## Authority у них остаётся 1 (хост), поэтому двигает и бьёт их хост.
-func _add_zombie() -> void:
-	var zombie: Zombie = ZOMBIE_SCENE.instantiate()
-	zombie.position = ZOMBIE_POINT
-	# Труп остаётся лежать, а через пару секунд на старом месте появляется новый зомби.
-	zombie.died.connect(func(_enemy: Enemy, _info: DamageInfo) -> void:
-		get_tree().create_timer(ZOMBIE_RESPAWN_TIME).timeout.connect(_add_zombie))
-	_enemies.add_child(zombie, true)
+## Дома этого забега по порядку от старта, большой дом последним.
+func get_interiors() -> Array[HouseInterior]:
+	var result: Array[HouseInterior] = []
+	for house: Node in _houses.get_children():
+		result.append(house.get_node(^"Interior") as HouseInterior)
+	return result
+
+
+func _show(node: Node3D, parent: Node, is_shown: bool) -> void:
+	if is_shown and not node.is_inside_tree():
+		parent.add_child(node)
+	elif not is_shown and node.is_inside_tree():
+		parent.remove_child(node)
+
+
+func _fill(interior: HouseInterior, run_seed: int) -> void:
+	var order: int = interior.order if interior.order >= 0 else TownPlan.BIG
+	var rng: RandomNumberGenerator = TownPlan.house_rng(run_seed, order)
+	for side: String in ["SignA", "SignB"]:
+		(interior.get_parent().get_node(side) as Label3D).text = interior.title
+	var filler := InteriorFiller.new()
+	filler.fill(interior, rng)
+	var clue: int = plan.clue_houses.find(order)
+	if clue >= 0:
+		filler.add_clues(plan.strong_enemy, clue == 0, NOTE_TEXT % _title_of(plan.note_target))
+	if multiplayer.is_server():
+		_place_loot(filler, plan.loot[order])
+		_place_sleepers(filler, plan.sleepers[order])
+
+
+func _title_of(order: int) -> String:
+	for interior: HouseInterior in get_interiors():
+		if interior.order == order:
+			return interior.title
+	return ""
+
+
+func _place_loot(filler: InteriorFiller, stacks: Array) -> void:
+	var spots: Array[Vector3] = filler.spots.duplicate()
+	for stack: ItemStack in stacks:
+		var free: Array[Chest] = filler.chests.filter(func(chest: Chest) -> bool: return chest.stacks.size() < CHEST_SIZE)
+		if not free.is_empty() and (spots.is_empty() or filler.rng.randf() < CHEST_SHARE):
+			free[filler.rng.randi() % free.size()].stacks.append(stack)
+			continue
+		var spot: Vector3 = spots.pop_at(filler.rng.randi() % spots.size())
+		WorldItemSpawner.drop(get_tree(), stack, spot, filler.rng.randf() * TAU)
+
+
+## Топоры во дворах у старта: лежат на колодах до первого дома.
+func _place_yard_loot() -> void:
+	var stumps: Array[Node] = $Yards/StartAxes.get_children()
+	for i in plan.yard_loot.size():
+		var spot: Marker3D = stumps[i % stumps.size()].find_children("Loot*", "Marker3D", false, false)[0]
+		WorldItemSpawner.drop(get_tree(), plan.yard_loot[i], spot.global_position, i * 1.3)
+
+
+func _place_sleepers(filler: InteriorFiller, counts: Vector2i) -> void:
+	for i in counts.x + counts.y:
+		var scene: PackedScene = NIGHT_STATS.zombie_scene if i < counts.x else NIGHT_STATS.ghoul_scene
+		var enemy: Enemy = scene.instantiate()
+		enemy.state = Enemy.State.SLEEPING
+		enemy.position = filler.sleep_points[i]
+		enemy.rotation.y = filler.rng.randf() * TAU
+		_enemies.add_child(enemy, true)

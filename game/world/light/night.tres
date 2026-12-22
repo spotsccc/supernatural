@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LightMood" format=3]
+
+[ext_resource type="Script" path="res://game/world/light/light_mood.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+light_color = Color(0.5, 0.8, 0.95, 1)
+light_energy = 0.58
+light_height = 42.0
+light_side = -128.0
+ambient_color = Color(0.25, 0.47, 0.6, 1)
+ambient_energy = 1.2
+fog_color = Color(0.12, 0.27, 0.32, 1)
+fog_density = 0.01
+sky_top = Color(0.03, 0.09, 0.14, 1)
+sky_horizon = Color(0.18, 0.38, 0.44, 1)
+cloud_color = Color(0.09, 0.21, 0.23, 1)
+cloud_amount = 0.5
+disc_color = Color(0.8, 1, 0.98, 1)
+disc_size = 0.03
+stars = 1.0
+exposure = 1.1
+saturation = 0.82
+contrast = 1.05
