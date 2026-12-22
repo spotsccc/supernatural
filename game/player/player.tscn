@@ -4,8 +4,18 @@
 [ext_resource type="PackedScene" path="res://game/player/weapon/pistol.tscn" id="2"]
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="3_netsync"]
 [ext_resource type="Script" path="res://game/player/components/inventory.gd" id="4_inventory"]
+[ext_resource type="Resource" path="res://game/player/player_stats.tres" id="stats"]
+[ext_resource type="PackedScene" path="res://game/ui/hud/hud.tscn" id="hud"]
+[ext_resource type="Script" path="res://game/player/components/vitals.gd" id="vitals"]
+[ext_resource type="Script" path="res://game/player/components/interactor.gd" id="interactor"]
+[ext_resource type="Script" path="res://game/player/components/bandager.gd" id="bandager"]
+[ext_resource type="Script" path="res://game/player/components/item_dropper.gd" id="item_dropper"]
+[ext_resource type="Script" path="res://game/player/components/pinger.gd" id="pinger"]
+[ext_resource type="Script" path="res://game/player/components/spectator.gd" id="spectator"]
+[ext_resource type="Script" path="res://game/player/components/revive_area.gd" id="revive_area"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
+resource_local_to_scene = true
 radius = 0.35
 height = 1.8
 
@@ -22,17 +32,24 @@ albedo_color = Color(0.35, 0.45, 0.55, 1)
 radius = 0.35
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8soms"]
-shading_mode = 0
-albedo_color = Color(1, 0.1, 0.1, 1)
+[sub_resource type="BoxShape3D" id="revive_box"]
+size = Vector3(1.1, 0.7, 1.9)
 
-[sub_resource type="SphereMesh" id="SphereMesh_a4w0n"]
+[sub_resource type="SphereShape3D" id="spectator_probe"]
 radius = 0.15
-height = 0.3
+
+[sub_resource type="SceneReplicationConfig" id="state_config"]
+properties/0/path = NodePath(".:is_crouching")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:is_flashlight_on")
+properties/1/spawn = true
+properties/1/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D" unique_id=299133026]
 collision_mask = 9
 script = ExtResource("1")
+stats = ExtResource("stats")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1833247901]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -63,36 +80,56 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
 material_override = SubResource("StandardMaterial3D_b2mth")
 mesh = SubResource("BoxMesh_8soms")
 
-[node name="Hud" type="CanvasLayer" parent="." unique_id=826544503]
-
-[node name="Crosshair" type="ColorRect" parent="Hud" unique_id=972932795]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -2.0
-offset_top = -2.0
-offset_right = 2.0
-offset_bottom = 2.0
-mouse_filter = 2
-color = Color(1, 1, 1, 0.7)
+[node name="Hud" parent="." instance=ExtResource("hud")]
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1048831342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 material_override = SubResource("StandardMaterial3D_a4w0n")
 mesh = SubResource("CapsuleMesh_5fytw")
 
-[node name="TargetMarker" type="MeshInstance3D" parent="." unique_id=1992216302]
-top_level = true
-material_override = SubResource("StandardMaterial3D_8soms")
-mesh = SubResource("SphereMesh_a4w0n")
-
 [node name="NetworkSync" type="MultiplayerSynchronizer" parent="."]
 script = ExtResource("3_netsync")
-replication_interval = 0.1
+replication_interval = 0.05
+interpolation_delay = 0.1
 pitch_node = NodePath("../Head")
-debug_marker = NodePath("../TargetMarker")
 
 [node name="Inventory" type="Node" parent="."]
 script = ExtResource("4_inventory")
+
+[node name="Vitals" type="Node" parent="."]
+script = ExtResource("vitals")
+
+[node name="Interactor" type="Node" parent="."]
+script = ExtResource("interactor")
+
+[node name="Bandager" type="Node" parent="."]
+script = ExtResource("bandager")
+
+[node name="ItemDropper" type="Node" parent="."]
+script = ExtResource("item_dropper")
+
+[node name="Pinger" type="Node" parent="."]
+script = ExtResource("pinger")
+
+[node name="ReviveArea" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("revive_area")
+
+[node name="Shape" type="CollisionShape3D" parent="ReviveArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("revive_box")
+
+[node name="Spectator" type="Node3D" parent="."]
+top_level = true
+script = ExtResource("spectator")
+
+[node name="Arm" type="SpringArm3D" parent="Spectator"]
+shape = SubResource("spectator_probe")
+spring_length = 3.0
+
+[node name="Camera3D" type="Camera3D" parent="Spectator/Arm"]
+fov = 75.0
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("state_config")

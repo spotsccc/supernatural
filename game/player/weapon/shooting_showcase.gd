@@ -1,6 +1,6 @@
 extends Node3D
 ## Сцена для съёмки ролика «стрельба до и после»: ночная улица, окно 9:16. Игрок стоит на месте.
-## 1, 2, 3 — этап стрельбы (переключает сам игрок). V — дубль целиком: бутылки, телега, зомби.
+## 1, 2, 3 — этап стрельбы. V — дубль целиком: бутылки, телега, зомби.
 ## На втором этапе у зомби нет крови и кусков, только реакция тела на попадание.
 ## E — серия из 6 выстрелов в текущую цель, C — следующая цель (дерево, камень, металл).
 ## G — следующий вариант звука револьвера (слышно на третьем этапе).
@@ -39,7 +39,6 @@ func _ready() -> void:
 	_player.name = "1"  # без сети наш id равен 1, поэтому игрок считает себя своим
 	add_child(_player)
 	_player.set_physics_process(false)  # стоит как вкопанный: все этапы снимаются из одной точки
-	(_player.get_node(^"TargetMarker") as Node3D).visible = false
 	_spawn_zombies()
 	_look_at_point(Vector3(0.0, 1.3, -12.0))
 	_on_stage_changed()
@@ -50,6 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.physical_keycode:
+		KEY_1, KEY_2, KEY_3:
+			Weapon.stage = (event.physical_keycode - KEY_1 + 1) as Weapon.Stage
 		KEY_V:
 			play_take()
 		KEY_E:
@@ -66,7 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else SLOW_MOTION
 		KEY_F1:
 			_help.visible = not _help.visible
-	_on_stage_changed.call_deferred()  # после того, как игрок обработает 1, 2, 3
+	_on_stage_changed.call_deferred()
 
 
 ## Возвращает улицу в исходный вид, чтобы дубли разных этапов совпадали.

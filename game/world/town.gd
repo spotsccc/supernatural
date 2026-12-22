@@ -19,6 +19,6 @@ func _add_zombie() -> void:
 	var zombie: Zombie = ZOMBIE_SCENE.instantiate()
 	zombie.position = ZOMBIE_POINT
 	# Труп остаётся лежать, а через пару секунд на старом месте появляется новый зомби.
-	zombie.died.connect(func() -> void:
+	zombie.died.connect(func(_enemy: Enemy, _info: DamageInfo) -> void:
 		get_tree().create_timer(ZOMBIE_RESPAWN_TIME).timeout.connect(_add_zombie))
 	_enemies.add_child(zombie, true)

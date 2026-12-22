@@ -390,7 +390,7 @@ script = ExtResource("player_spawner")
 [node name="Enemies" type="Node3D" parent="."]
 
 [node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
-_spawnable_scenes = PackedStringArray("res://game/enemies/training_dummy.tscn", "res://game/enemies/zombie/zombie.tscn")
+_spawnable_scenes = PackedStringArray("res://game/enemies/training_dummy.tscn", "res://game/enemies/zombie/zombie.tscn", "res://game/enemies/ghoul/ghoul.tscn")
 spawn_path = NodePath("../Enemies")
 
 [node name="Items" type="Node3D" parent="."]
