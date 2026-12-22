@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/revolver.tscn" id="m"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_1.wav" id="s1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_2.wav" id="s2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_3.wav" id="s3"]
+
+[resource]
+script = ExtResource("1")
+item_id = &"revolver"
+source = 5
+noise = 7
+damage = 25.0
+fire_interval = 0.3
+max_range = 120.0
+knockback = 0.8
+ammo_id = &"ammo_revolver"
+magazine_size = 6
+reload_time = 2.0
+kick_distance = 0.07
+kick_angle = 20.0
+camera_kick = 2.2
+camera_kick_side = 0.7
+shake = 0.55
+spread_min = 0.15
+spread_per_shot = 0.75
+spread_max = 2.6
+spread_recovery = 0.9
+model_scene = ExtResource("m")
+shot_sounds = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])

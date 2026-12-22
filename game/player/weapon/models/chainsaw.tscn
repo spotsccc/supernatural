@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/models/saw_model.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/chainsaw.glb" id="model"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
+[ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
+
+[node name="ChainsawModel" type="Node3D"]
+script = ExtResource("script")
+windup_pose = Vector3(0.08, 0.12, 0.12)
+windup_tilt = Vector3(38, -10, -20)
+stuck_time = 0.12
+
+[node name="Rig" type="Node3D" parent="."]
+transform = Transform3D(0.8619, 0.16685, 0.47884, -0.10324, 0.98228, -0.15643, -0.49646, 0.08539, 0.86385, 0.11, -0.15, 0.04)
+
+[node name="Saw" parent="Rig" instance=ExtResource("model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Hand" parent="Rig" instance=ExtResource("hand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+
+[node name="Glove" parent="Rig/Hand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="Rig/Hand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[node name="LeftHand" parent="Rig" instance=ExtResource("hand")]
+transform = Transform3D(-0.31195, 0.94775, -0.06677, 0.73994, 0.19827, -0.64279, 0.59596, 0.24992, 0.76313, -0.03, 0.165, -0.25)
+
+[node name="Glove" parent="Rig/LeftHand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="Rig/LeftHand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[editable path="Rig/Hand"]
+
+[editable path="Rig/LeftHand"]

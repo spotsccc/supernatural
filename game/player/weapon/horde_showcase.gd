@@ -56,8 +56,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	super(event)  # после этого сработает _on_stage_changed
 
 
-## Настраивает оружие и кровь под текущий шаг. Клавиши 1–3 игрок понимает по-своему,
-## но это вызывается после него, поэтому последнее слово за шагом.
+## Настраивает оружие и кровь под текущий шаг. Клавиши 1–3 сцена-основа понимает как этапы,
+## но это вызывается после, поэтому последнее слово за шагом.
 func _on_stage_changed() -> void:
 	Weapon.stage = Weapon.Stage.JUICY if step == Step.REVOLVER else Weapon.Stage.BASIC
 	Weapon.is_recoil_forced = step == Step.WEIGHT
@@ -70,6 +70,7 @@ func _on_stage_changed() -> void:
 
 
 func _exit_tree() -> void:
+	super()
 	Weapon.is_recoil_forced = false
 
 

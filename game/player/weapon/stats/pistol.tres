@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="WeaponStats" format=3]
 
 [ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/revolver.tscn" id="m"]
 
 [resource]
 script = ExtResource("1")
-damage = 25
+item_id = &"revolver"
+source = 5
+noise = 7
+damage = 25.0
 fire_interval = 0.16
 max_range = 120.0
+ammo_id = &"ammo_revolver"
+magazine_size = 6
 kick_distance = 0.05
 kick_angle = 7.0
+model_scene = ExtResource("m")

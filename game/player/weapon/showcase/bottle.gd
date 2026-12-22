@@ -6,12 +6,7 @@ var _is_broken: bool = false
 @onready var _shards: GPUParticles3D = $Shards
 
 
-## Оружие зовёт take_hit у всего, что умеет получать урон.
-func take_hit(_amount: int, _point: Vector3, _direction: Vector3) -> void:
-	take_damage(_amount)
-
-
-func take_damage(_amount: int) -> void:
+func apply_damage(_info: DamageInfo) -> void:
 	if _is_broken:
 		return
 	_is_broken = true

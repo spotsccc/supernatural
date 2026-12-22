@@ -31,6 +31,8 @@ var multiplier: float = 1.0
 ## Точка попадания и направление удара, в мировых координатах.
 var point: Vector3 = Vector3.ZERO
 var direction: Vector3 = Vector3.ZERO
+## Скорость, с которой цель отбрасывает вдоль direction, м/с. Как именно отлететь, решает сама цель.
+var knockback: float = 0.0
 ## Имя ноды игрока в Players (у бота оно отрицательное). NO_ATTACKER, если ударил не игрок.
 var attacker_id: int = NO_ATTACKER
 
