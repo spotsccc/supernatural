@@ -1,0 +1,68 @@
+extends Node
+## Проверка общих интерфейсов по настоящей сети: хост и клиент в двух процессах, город целиком.
+## Запуск: tests/run_all.sh. Аргумент после «--»: host или client.
+
+const TOWN: String = "res://game/world/town.tscn"
+const TIMEOUT: float = 25.0
+
+var _failed: int = 0
+
+
+func _ready() -> void:
+	# Переживаем смену сцены: город должен стать текущей сценой, как в игре.
+	get_tree().current_scene = null
+	get_tree().create_timer(TIMEOUT).timeout.connect(func() -> void:
+		printerr("НЕ СОШЛОСЬ: тест не уложился в %d с" % TIMEOUT)
+		get_tree().quit(1))
+	await get_tree().process_frame
+	if "host" in OS.get_cmdline_user_args():
+		await _run_host()
+	else:
+		await _run_client()
+	print("Сеть: ", "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
+	get_tree().quit(mini(_failed, 1))
+
+
+func _run_host() -> void:
+	_check("сервер запущен", Network.host_game(), OK)
+	await multiplayer.peer_connected
+	get_tree().change_scene_to_file(TOWN)
+	await _until(func() -> bool: return get_tree().get_nodes_in_group(&"players").size() == 2)
+	RunState.start_run()
+	var client: Node3D = _player(multiplayer.get_peers()[0])
+	WorldItemSpawner.drop(get_tree(), ItemStack.create(&"ammo_rifle", 30), client.global_position)
+	await get_tree().create_timer(1.0).timeout
+	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(0)
+	item.interact(client, false)
+	_check("лишние патроны остались лежать", item.stack.count, 10)
+	RunState.ring_bell()
+	await multiplayer.peer_disconnected
+
+
+func _run_client() -> void:
+	await get_tree().create_timer(1.0).timeout
+	_check("клиент создан", Network.join_game("127.0.0.1"), OK)
+	await multiplayer.connected_to_server
+	get_tree().change_scene_to_file(TOWN)
+	await _until(func() -> bool: return RunState.phase == RunState.Phase.WAVE_1)
+	await get_tree().create_timer(0.5).timeout
+	_check("зерно забега пришло", RunState.run_seed != 0, true)
+	var inventory: Inventory = _player(multiplayer.get_unique_id()).get_node(^"Inventory")
+	_check("патроны пришли в карманы", inventory.count_of(&"ammo_rifle"), 20)
+	var item: WorldItem = get_tree().current_scene.get_node(^"Items").get_child(0)
+	_check("остаток на земле виден клиенту", item.stack.count, 10)
+
+
+func _player(id: int) -> Node3D:
+	return get_tree().current_scene.get_node(NodePath("Players/%d" % id)) as Node3D
+
+
+func _until(condition: Callable) -> void:
+	while not condition.call():
+		await get_tree().process_frame
+
+
+func _check(name_of_check: String, actual: Variant, expected: Variant) -> void:
+	if actual != expected:
+		_failed += 1
+		printerr("НЕ СОШЛОСЬ: %s: получили %s, ждали %s" % [name_of_check, actual, expected])

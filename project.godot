@@ -19,6 +19,8 @@ config/icon="res://icon.svg"
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 Network="*uid://cxvgogf4pibb8"
+RunState="*res://game/core/run_state.gd"
+NoiseBus="*res://game/core/noise_bus.gd"
 
 [display]
 
@@ -217,3 +219,11 @@ joypads/ignore_joypad_on_unfocused_application=true
 
 rendering_device/driver.windows="d3d12"
 lights_and_shadows/multi_bounce_occlusion/enabled=true
+
+[layer_names]
+
+3d_physics/layer_1="world_players"
+3d_physics/layer_3="hitboxes"
+3d_physics/layer_4="enemy_bodies"
+3d_physics/layer_5="ragdoll"
+3d_physics/layer_6="interactable"

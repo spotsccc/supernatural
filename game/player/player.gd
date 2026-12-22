@@ -31,6 +31,7 @@ func _enter_tree() -> void:
 	# Хозяин игрока — тот, чей id записан в имени ноды.
 	# Authority проставляется и всем детям, включая NetworkSync и синхронизатор.
 	set_multiplayer_authority(name.to_int())
+	add_to_group(&"players")
 
 
 func _ready() -> void:

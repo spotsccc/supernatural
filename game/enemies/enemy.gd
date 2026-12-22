@@ -1,0 +1,82 @@
+class_name Enemy
+extends AnimatableBody3D
+## Общая основа врагов: здоровье, состояние и приём урона.
+## Живёт на хосте: только он меняет health и state, клиентам их копирует синхронизатор в сцене врага.
+## Потомки описывают поведение и вид в _on_*, а особые правила урона в _filter_damage.
+
+## Только на хосте. info может быть null, если враг умер не от удара.
+signal died(enemy: Enemy, info: DamageInfo)
+## У всех.
+signal state_changed(state: State)
+
+enum State {
+	SLEEPING,
+	ALERTED,  ## насторожен: ворочается и рычит
+	WAKING,   ## 2 с до крика, ещё можно убить тихо
+	HUNTING,
+	DEAD,
+}
+
+const GROUP: StringName = &"enemies"
+
+@export var stats: EnemyStats
+
+var health: int = 1:
+	set = _set_health
+var state: State = State.HUNTING:
+	set = _set_state
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+	if stats != null and multiplayer.is_server():
+		health = stats.max_health
+
+
+func is_alive() -> bool:
+	return state != State.DEAD and health > 0
+
+
+## Хост: единственный вход для урона. Хитбокс уже записал в info множитель части тела.
+func apply_damage(info: DamageInfo) -> void:
+	if not multiplayer.is_server() or not is_alive():
+		return
+	var damage: int = _filter_damage(info)
+	if damage <= 0:
+		_on_immune_hit(info)
+		return
+	health = maxi(health - damage, 0)
+	if health > 0:
+		_on_damaged(info, damage)
+		return
+	state = State.DEAD
+	_on_killed(info)
+	died.emit(self, info)
+
+
+## Сколько здоровья снимет удар. 0 значит, что враг неуязвим к нему (призрак, голем).
+func _filter_damage(info: DamageInfo) -> int:
+	return info.get_total()
+
+
+func _on_damaged(_info: DamageInfo, _damage: int) -> void:
+	pass
+
+
+func _on_immune_hit(_info: DamageInfo) -> void:
+	pass
+
+
+func _on_killed(_info: DamageInfo) -> void:
+	pass
+
+
+func _set_health(value: int) -> void:
+	health = value
+
+
+func _set_state(value: State) -> void:
+	if state == value:
+		return
+	state = value
+	state_changed.emit(state)

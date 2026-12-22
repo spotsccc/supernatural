@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://game/world/houses/house_shelter.tscn" id="shelter"]
 [ext_resource type="PackedScene" path="res://game/world/houses/house_small.tscn" id="small"]
 [ext_resource type="Material" uid="uid://dn5rwn2ss17gv" path="res://game/world/materials/wood.tres" id="wood"]
+[ext_resource type="Script" path="res://game/items/world_item_spawner.gd" id="item_spawner"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.2, 0.22, 0.25, 1)
@@ -390,3 +391,9 @@ spawn_path = NodePath("../Players")
 [node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://game/enemies/training_dummy.tscn", "res://game/enemies/zombie/zombie.tscn")
 spawn_path = NodePath("../Enemies")
+
+[node name="Items" type="Node3D" parent="."]
+
+[node name="ItemSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Items")
+script = ExtResource("item_spawner")

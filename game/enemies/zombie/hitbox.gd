@@ -43,6 +43,18 @@ func get_multiplier() -> float:
 	return MULTIPLIER[group]
 
 
+## Удар или пуля по этой части тела. Враг получает урон уже с множителем.
+func apply_damage(info: DamageInfo) -> void:
+	info.multiplier = get_multiplier()
+	if debug_hits:
+		_show_debug_hit(info.point, info.get_total())
+	if owner_enemy.has_method(&"apply_damage"):
+		owner_enemy.call(&"apply_damage", info)
+	else:
+		owner_enemy.call(&"take_hit", info.get_total(), info.point, info.direction)
+
+
+## Старый вход для сцен съёмки. Новый код зовёт apply_damage.
 func take_hit(amount: int, point: Vector3, direction: Vector3) -> void:
 	var damage: int = roundi(amount * get_multiplier())
 	if debug_hits:

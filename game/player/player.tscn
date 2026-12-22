@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://b21ep5iragcgh" path="res://game/player/player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/pistol.tscn" id="2"]
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="3_netsync"]
+[ext_resource type="Script" path="res://game/player/components/inventory.gd" id="4_inventory"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.35
@@ -92,3 +93,6 @@ script = ExtResource("3_netsync")
 replication_interval = 0.1
 pitch_node = NodePath("../Head")
 debug_marker = NodePath("../TargetMarker")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("4_inventory")
