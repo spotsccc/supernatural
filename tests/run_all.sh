@@ -9,6 +9,15 @@ LOGS="$(mktemp -d)"
 trap 'rm -rf "$LOGS"' EXIT
 failed=0
 
+# С этой настройкой открытый редактор сам пересжимает текстуру, как только увидит её на модели.
+# Когда их много, он может зависнуть, поэтому способ сжатия выбираем сразу.
+waiting="$(grep -rl --include='*.import' --exclude-dir=.godot 'detect_3d/compress_to=1' .)"
+if [ -n "$waiting" ]; then
+	echo "НЕ СОШЛОСЬ: поставь detect_3d/compress_to=0, а для текстур моделей ещё compress/mode=2, и повтори импорт:"
+	echo "$waiting"
+	failed=1
+fi
+
 # Сцены, которые без роли не запускаются.
 is_network_only() {
 	case "$1" in *net_test.tscn | */lobby_test.tscn) return 0 ;; esac
