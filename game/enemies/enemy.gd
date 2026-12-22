@@ -75,6 +75,11 @@ func pick_death() -> int:
 	return absi(hash(name) + RunState.run_seed) % 2
 
 
+## Пули этого оружия вязнут без вреда. Стрелок спрашивает у себя, чтобы не играть звук ранения.
+func absorbs(_source: DamageInfo.Source) -> bool:
+	return false
+
+
 ## Сколько здоровья снимет удар. 0 значит, что враг неуязвим к нему (призрак, голем).
 func _filter_damage(info: DamageInfo) -> int:
 	return info.get_total()

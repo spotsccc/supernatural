@@ -42,6 +42,7 @@ func _ready() -> void:
 		_test_banshee_immunity, _test_salt_circle, _test_salt_waits, _test_banshee_walls,
 		_test_banshee_attack, _test_banshee_deaths, _test_golem_rifle, _test_golem_immunity,
 		_test_golem_melee, _test_golem_head_is_open, _test_golem_area, _test_golem_deaths,
+		_test_voices,
 	]:
 		await _start()
 		await test.call()
@@ -271,6 +272,21 @@ func _test_golem_deaths() -> void:
 	await _wait(2.0)
 	_check_near("камера вернулась на место", camera.position.distance_to(Vector3(-2, 1.6, 15)), 0.0, 0.001)
 	camera.queue_free()
+
+
+func _test_voices() -> void:
+	var ghost: Banshee = _arena.spawn(BANSHEE, Vector3(-3, 0, 10), S.HUNTING)
+	var voice: EnemyVoice = ghost.find_children("*", "EnemyVoice", true, false)[0]
+	voice.stop()
+	voice.finished.emit()  # крик доиграл
+	await _wait(3.0)
+	_check("после крика банши шепчет", voice.stream in ghost.sounds.murmur, true)
+	var golem: Golem = _arena.spawn(GOLEM, Vector3(3, 0, 10), S.HUNTING)
+	_check("пуля револьвера вязнет в големе", _hitbox(golem, "Chest").absorbs(DamageInfo.Source.REVOLVER), true)
+	_check("пуля винтовки ранит голема", _hitbox(golem, "Chest").absorbs(DamageInfo.Source.RIFLE), false)
+	_hit(golem, "Chest", REVOLVER, DamageInfo.Source.REVOLVER)
+	voice = golem.find_children("*", "EnemyVoice", true, false)[0]
+	_check("завязшая пуля шлёпает", voice.stream in golem.sounds.absorb, true)
 
 
 ## Ставим голема у боковой двери: в церковь он всё равно идёт вокруг, через главные ворота.

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://game/enemies/zombie/hitbox.gd" id="4_t8aox"]
 [ext_resource type="Script" path="res://game/enemies/animated_body.gd" id="5_e8ycb"]
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="6_pgqxh"]
+[ext_resource type="Resource" path="res://game/enemies/golem/golem_sounds.tres" id="sounds"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_nq6tc"]
 size = Vector3(0.402, 0.48400003, 0.578)
@@ -73,6 +74,7 @@ collision_mask = 0
 sync_to_physics = false
 script = ExtResource("1_wf6jj")
 stats = ExtResource("2_68ivh")
+sounds = ExtResource("sounds")
 
 [node name="Model" parent="." unique_id=524185076 instance=ExtResource("3_x57nh")]
 

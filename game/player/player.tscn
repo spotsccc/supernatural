@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://game/player/components/revive_area.gd" id="revive_area"]
 [ext_resource type="Script" path="res://game/player/components/salt_placer.gd" id="salt_placer"]
 [ext_resource type="PackedScene" path="res://game/items/models/salt.tscn" id="salt_model"]
+[ext_resource type="Script" path="res://game/world/floor_creaks.gd" id="creaks"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 resource_local_to_scene = true
@@ -141,3 +142,8 @@ fov = 75.0
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("state_config")
+
+[node name="FloorCreaks" type="AudioStreamPlayer3D" parent="."]
+unit_size = 3.0
+max_distance = 20.0
+script = ExtResource("creaks")

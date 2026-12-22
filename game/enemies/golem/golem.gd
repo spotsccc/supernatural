@@ -50,6 +50,7 @@ func _process(delta: float) -> void:
 	if _walked >= _get_stats().step_length:
 		_walked = 0.0
 		_shake(_get_stats().step_shake)
+		_voice.play_step()
 
 
 ## Своя сетка печётся в фоне. Пока её нет или голем оказался в месте, куда она не доходит,
@@ -72,6 +73,10 @@ func strike(_target: Node3D) -> void:
 		var chest: Vector3 = Vector3.UP * 0.9
 		if not is_wall_between(global_position + chest, player.global_position + chest):
 			_hunter.hit(player)
+
+
+func absorbs(source: DamageInfo.Source) -> bool:
+	return source in [DamageInfo.Source.REVOLVER, DamageInfo.Source.SHOTGUN]
 
 
 func _filter_damage(info: DamageInfo) -> int:
@@ -115,6 +120,7 @@ func _on_attack_shown() -> void:
 	await get_tree().create_timer(stats.attack_windup, false, true).timeout
 	if is_alive():
 		GolemEffects.slam(self, _get_strike_center())
+		_voice.play_slam()
 		_shake(_get_stats().strike_shake)
 
 
@@ -141,9 +147,11 @@ func _show_impact(impact: GolemAnimator.Impact) -> void:
 			GolemEffects.shed(self, place, Vector3.UP, 7)
 		GolemAnimator.ImpactKind.DROP:
 			GolemEffects.slam(self, ground)
+			_voice.play_step()
 			_shake(_get_stats().strike_shake)
 		GolemAnimator.ImpactKind.COLLAPSE:
 			GolemEffects.collapse(self, ground)
+			_voice.play_slam()
 			_shake(_get_stats().fall_shake)
 
 

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="netsync"]
 [ext_resource type="Script" path="res://game/enemies/ghoul/ghoul.gd" id="script"]
 [ext_resource type="Resource" path="res://game/enemies/ghoul/ghoul_stats.tres" id="stats"]
+[ext_resource type="Resource" path="res://game/enemies/ghoul/ghoul_sounds.tres" id="sounds"]
 
 [sub_resource type="BoxShape3D" id="hb_Head"]
 size = Vector3(0.3606, 0.3673, 0.4602)
@@ -83,6 +84,7 @@ collision_layer = 8
 sync_to_physics = false
 script = ExtResource("script")
 stats = ExtResource("stats")
+sounds = ExtResource("sounds")
 
 [node name="Model" parent="." instance=ExtResource("model")]
 

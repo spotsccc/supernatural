@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="EnemySounds" format=3]
+
+[ext_resource type="Script" path="res://game/enemies/enemy_sounds.gd" id="script"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/sleep_1.wav" id="sleep_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/sleep_2.wav" id="sleep_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/sleep_3.wav" id="sleep_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/alert_1.wav" id="alert_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/alert_2.wav" id="alert_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/alert_3.wav" id="alert_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/run_1.wav" id="run_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/run_2.wav" id="run_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/run_3.wav" id="run_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/attack_1.wav" id="attack_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/pain_1.wav" id="pain_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/pain_2.wav" id="pain_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/pain_3.wav" id="pain_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/death_1.wav" id="death_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/death_2.wav" id="death_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/ghoul/sounds/death_3.wav" id="death_3"]
+
+[resource]
+script = ExtResource("script")
+breath = Array[AudioStream]([ExtResource("sleep_1"), ExtResource("sleep_2"), ExtResource("sleep_3")])
+growl = Array[AudioStream]([ExtResource("alert_1"), ExtResource("alert_2"), ExtResource("alert_3")])
+scream = Array[AudioStream]([ExtResource("run_1"), ExtResource("run_2"), ExtResource("run_3")])
+attack = Array[AudioStream]([ExtResource("attack_1"), ExtResource("attack_2"), ExtResource("attack_3")])
+pain = Array[AudioStream]([ExtResource("pain_1"), ExtResource("pain_2"), ExtResource("pain_3")])
+death = Array[AudioStream]([ExtResource("death_1"), ExtResource("death_2"), ExtResource("death_3")])

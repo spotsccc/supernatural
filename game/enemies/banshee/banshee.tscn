@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://game/enemies/zombie/hitbox.gd" id="4_hw2ix"]
 [ext_resource type="Script" path="res://game/enemies/animated_body.gd" id="5_grwul"]
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="6_wd7fk"]
+[ext_resource type="Resource" path="res://game/enemies/banshee/banshee_sounds.tres" id="sounds"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_c8lij"]
 size = Vector3(0.347, 0.35500002, 0.32000002)
@@ -52,6 +53,7 @@ collision_mask = 0
 sync_to_physics = false
 script = ExtResource("1_107h3")
 stats = ExtResource("2_cr06k")
+sounds = ExtResource("sounds")
 
 [node name="Model" parent="." unique_id=1870093505 instance=ExtResource("3_2un5b")]
 

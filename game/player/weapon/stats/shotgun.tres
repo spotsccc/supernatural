@@ -2,14 +2,17 @@
 
 [ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/models/shotgun.tscn" id="m"]
-[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_1.wav" id="s1"]
-[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_2.wav" id="s2"]
-[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_3.wav" id="s3"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_body.tres" id="hb"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head.tres" id="hh"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_1.wav" id="d1"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_2.wav" id="d2"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_3.wav" id="d3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shot_1.wav" id="shotgun_shot_1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shot_2.wav" id="shotgun_shot_2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shot_3.wav" id="shotgun_shot_3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shell_1.wav" id="shotgun_shell_1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shell_2.wav" id="shotgun_shell_2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/shotgun_shell_3.wav" id="shotgun_shell_3"]
 
 [resource]
 script = ExtResource("1")
@@ -39,7 +42,8 @@ blast_scale = 1.9
 blast_light = 8.0
 blast_sparks = 34
 blast_smoke = 5
-shot_sounds = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+shot_sounds = Array[AudioStream]([ExtResource("shotgun_shot_1"), ExtResource("shotgun_shot_2"), ExtResource("shotgun_shot_3")])
 body_hit_sound = ExtResource("hb")
 head_hit_sound = ExtResource("hh")
 dry_sounds = Array[AudioStream]([ExtResource("d1"), ExtResource("d2"), ExtResource("d3")])
+reload_sounds = Array[AudioStream]([ExtResource("shotgun_shell_1"), ExtResource("shotgun_shell_2"), ExtResource("shotgun_shell_3")])

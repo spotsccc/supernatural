@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/models/axe.tscn" id="m"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_swing_1.wav" id="axe_swing_1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_swing_2.wav" id="axe_swing_2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_swing_3.wav" id="axe_swing_3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_strike_1.wav" id="axe_strike_1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_strike_2.wav" id="axe_strike_2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/axe_strike_3.wav" id="axe_strike_3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_body.tres" id="hit_body"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head.tres" id="hit_head"]
 
 [resource]
 script = ExtResource("1")
@@ -24,3 +32,7 @@ camera_kick = -1.8
 camera_kick_side = 1.0
 shake = 0.6
 model_scene = ExtResource("m")
+swing_sounds = Array[AudioStream]([ExtResource("axe_swing_1"), ExtResource("axe_swing_2"), ExtResource("axe_swing_3")])
+strike_sounds = Array[AudioStream]([ExtResource("axe_strike_1"), ExtResource("axe_strike_2"), ExtResource("axe_strike_3")])
+body_hit_sound = ExtResource("hit_body")
+head_hit_sound = ExtResource("hit_head")
