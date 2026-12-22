@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/town.tscn" id="town"]
+[ext_resource type="PackedScene" path="res://game/playtest/playtest.tscn" id="playtest"]
+[ext_resource type="Resource" path="res://game/playtest/setups/butcher_80.tres" id="setup"]
+
+[node name="Town" instance=ExtResource("town")]
+
+[node name="Spawn" parent="PlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.25, -68.000)
+
+[node name="Spawn2" parent="PlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.000, 0.25, -66.500)
+
+[node name="Spawn3" parent="PlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.000, 0.25, -66.500)
+
+[node name="Spawn4" parent="PlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.25, -65.000)
+
+[node name="Playtest" parent="." instance=ExtResource("playtest")]
+setup = ExtResource("setup")

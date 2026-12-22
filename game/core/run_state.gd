@@ -58,11 +58,18 @@ func get_time_left() -> float:
 
 
 ## Хост: начать забег. Звать до загрузки города, чтобы зерно уже было у всех.
-func start_run() -> void:
+## Пробные сцены сами задают зерно и сильного врага, в забеге их выбирает случай.
+func start_run(new_seed: int = randi(), enemy: int = randi() % StrongEnemy.size()) -> void:
 	if not multiplayer.is_server():
 		return
-	_setup_run.rpc(randi(), randi() % StrongEnemy.size())
+	_setup_run.rpc(new_seed, enemy)
 	_set_phase.rpc(Phase.DAY)
+
+
+## Для пробных сцен без сети: перейти сразу к этой фазе, будто прежние волны уже прошли.
+func skip_to(new_phase: Phase) -> void:
+	night_time = maxi(new_phase - Phase.WAVE_1, 0) * TIMINGS.wave
+	_set_phase(new_phase)
 
 
 ## Хост: колокол сразу начинает ночь. Что все живые в церкви, проверяет колокол.
