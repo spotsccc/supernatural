@@ -42,6 +42,7 @@ func _ready() -> void:
 		_test_three_quiet_kills, _test_chain, _test_merge_and_calm, _test_loud_shot,
 		_test_quiet_kill_while_waking, _test_wound_wakes, _test_hunt_and_attack, _test_threshold,
 		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death,
+		_test_scream_moment, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
 	]:
 		await _start()
 		await test.call()
@@ -253,7 +254,129 @@ func _test_knock_and_death() -> void:
 	_check("труп стал тряпичной куклой", (enemy.get_node(^"Body") as ZombieBody).is_ragdoll(), true)
 
 
+## Вурдалак открывает рот ровно тогда, когда крик слышит дом. Зомби на месте не кричит, а сразу бежит.
+func _test_scream_moment() -> void:
+	var ghoul: WalkingEnemy = await _wake_up(EnemyArena.GHOUL)
+	_check_near("крик попал в анимацию", _anim(ghoul).current_animation_position, Ghoul.SCREAM_AT, 0.05)
+	await _wait(0.2)
+	_check("крик доигрывает", _anim(ghoul).current_animation, "wake")
+	ghoul.queue_free()
+	_player(Vector3(3, 0, 2))
+	var zombie: WalkingEnemy = await _wake_up(EnemyArena.ZOMBIE)
+	var start: Vector3 = zombie.global_position
+	await _wait(0.5)
+	_check("зомби сразу побежал", _flat(zombie.global_position, start) > 0.8, true)
+	_check("без крика на месте", _anim(zombie).current_animation, "built/move")
+
+
+func _wake_up(scene: PackedScene) -> WalkingEnemy:
+	var enemy: WalkingEnemy = _arena.spawn(scene, Vector3(-3, 0, -2), S.SLEEPING)
+	await _wait(0.1)
+	NoiseBus.report(NoiseEvent.Kind.REVOLVER, Vector3(-3, 1, -1))
+	await _wait(0.1)
+	if enemy is Zombie:
+		var voice: EnemyVoice = enemy.find_children("*", "EnemyVoice", true, false)[0]
+		_check("просыпаясь, ворчит", voice.playing and voice.stream in enemy.sounds.growl, true)
+	while enemy.state == S.WAKING:
+		await get_tree().physics_frame
+	return enemy
+
+
+## Как падает: на бегу вперёд, от выстрела в лицо на спину, у стены, во сне и от дробовика — куклой.
+func _test_deaths() -> void:
+	var runner: WalkingEnemy = _mortal(EnemyArena.GHOUL, Vector3(0, 0, 17), S.HUNTING)
+	runner.start_night(Vector3(0, 0, 6))
+	await _wait(1.0)
+	_shoot(runner, -runner.global_basis.z)
+	_check("бегущий падает вперёд", _death_of(runner), "death_a")
+	var standing: WalkingEnemy = _mortal(EnemyArena.GHOUL, Vector3(6, 0, 12), S.HUNTING)
+	var hunted: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(9, 0, 12), S.HUNTING)
+	var from_behind: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(12, 0, 12), S.HUNTING)
+	var blasted: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(-9, 0, 12), S.HUNTING)
+	var sleeping: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(-3, 0, -2), S.SLEEPING)
+	# Спиной к наружной стене дома: падать на спину некуда.
+	var cornered: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(-3, 0, _arena.house.bounds.position.z + 0.6), S.HUNTING)
+	await _wait(0.3)
+	for enemy: WalkingEnemy in [standing, hunted, sleeping, cornered]:
+		_shoot(enemy, -enemy.global_basis.z)
+	_shoot(from_behind, from_behind.global_basis.z)
+	_shoot(blasted, -blasted.global_basis.z, 6.0)
+	_check("в лицо — на спину, вурдалак", _death_of(standing), "death_b")
+	_check("в лицо — на спину, зомби", _death_of(hunted), "death_b")
+	_check("в спину стоящему — кукла", _death_of(from_behind), "ragdoll")
+	_check("дробовик — кукла", _death_of(blasted), "ragdoll")
+	_check("спящий — кукла", _death_of(sleeping), "ragdoll")
+	_check("у стены — кукла", _death_of(cornered), "ragdoll")
+	await _wait(3.0)
+	_check("анимация не превратилась в куклу", _death_of(hunted), "death_b")
+
+
+## Дробовик вплотную отбрасывает труп заметно дальше револьвера.
+func _test_shotgun_throw() -> void:
+	var flown: Array[float] = []
+	for knock: float in [0.8, 6.0]:
+		var enemy: WalkingEnemy = _mortal(EnemyArena.ZOMBIE, Vector3(8, 0, 12 + knock), S.HUNTING, 0.0)
+		await _wait(0.2)
+		var start: Vector3 = enemy.global_position
+		_shoot(enemy, -enemy.global_basis.z, knock)
+		await _wait(2.5)
+		flown.append(_flat((enemy.get_node(^"Body") as ZombieBody).chest_position(), start))
+	print("Труп отлетел: револьвер %.1f м, дробовик %.1f м" % flown)
+	_check("дробовик отбрасывает дальше", flown[1] > flown[0] + 0.7, true)
+
+
+func _test_snuff() -> void:
+	var altar := Node3D.new()
+	altar.position = Vector3(8, 0, 12)
+	altar.add_to_group(&"altar")
+	_arena.add_child(altar)
+	for scene: PackedScene in [EnemyArena.ZOMBIE, EnemyArena.GHOUL]:
+		var enemy: WalkingEnemy = _arena.spawn(scene, Vector3(8, 0, 15), S.HUNTING)
+		enemy.start_night(altar.position)
+		await _wait(3.0)
+		_check("у алтаря гасит свечу", _anim(enemy).current_animation, "snuff")
+		enemy.queue_free()
+
+
+func _test_voice() -> void:
+	var enemy: WalkingEnemy = _zombie(Vector3(-3, 0, -3))
+	var voice: EnemyVoice = enemy.find_children("*", "EnemyVoice", true, false)[0]
+	await _wait(2.2)
+	_check("спящий храпит", voice.stream in enemy.sounds.breath, true)
+	NoiseBus.report(NoiseEvent.Kind.MELEE, Vector3(-3, 1, -1))
+	await _wait(0.1)
+	_check("настороженный ворчит", voice.stream in enemy.sounds.growl, true)
+	_hit(enemy, "Chest", 10.0, DamageInfo.Source.CHAINSAW)
+	_check("раненый кричит от боли", voice.stream in enemy.sounds.pain, true)
+	enemy.take_damage(999)
+	_check("умирая, хрипит", voice.playing and voice.stream in enemy.sounds.death, true)
+
+
 # --- Помощники ---
+
+## Враг, который умирает от одного попадания и всегда выбирает готовую смерть, если она подходит.
+func _mortal(scene: PackedScene, at: Vector3, state: Enemy.State, share: float = 1.0) -> WalkingEnemy:
+	var enemy: WalkingEnemy = _arena.spawn(scene, at, state)
+	enemy.stats = enemy.stats.duplicate()
+	enemy.stats.animated_death_share = share
+	return enemy
+
+
+func _shoot(enemy: WalkingEnemy, direction: Vector3, knock: float = 0.8) -> void:
+	var info := DamageInfo.create(999.0, DamageInfo.Source.REVOLVER, enemy.global_position + Vector3.UP, direction)
+	info.knockback = knock
+	enemy.apply_damage(info)
+
+
+func _anim(enemy: WalkingEnemy) -> AnimationPlayer:
+	return enemy.find_child("AnimationPlayer", true, false)
+
+
+func _death_of(enemy: WalkingEnemy) -> String:
+	if (enemy.get_node(^"Body") as ZombieBody).is_ragdoll():
+		return "ragdoll"
+	return _anim(enemy).assigned_animation
+
 
 func _start() -> void:
 	if _arena != null:

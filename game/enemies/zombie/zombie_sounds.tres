@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="EnemySounds" format=3]
+
+[ext_resource type="Script" path="res://game/enemies/enemy_sounds.gd" id="script"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v1_1.wav" id="death_v1_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v1_2.wav" id="death_v1_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v1_3.wav" id="death_v1_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v5_1.wav" id="death_v5_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v5_2.wav" id="death_v5_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/death_v5_3.wav" id="death_v5_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/alert_v1_1.wav" id="alert_v1_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/alert_v1_2.wav" id="alert_v1_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/alert_v1_3.wav" id="alert_v1_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v1_1.wav" id="attack_v1_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v1_2.wav" id="attack_v1_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v1_3.wav" id="attack_v1_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v2_1.wav" id="attack_v2_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v2_2.wav" id="attack_v2_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/attack_v2_3.wav" id="attack_v2_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v2_1.wav" id="pain_v2_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v2_2.wav" id="pain_v2_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v2_3.wav" id="pain_v2_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v3_1.wav" id="pain_v3_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v3_2.wav" id="pain_v3_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/pain_v3_3.wav" id="pain_v3_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v1_1.wav" id="sleep_v1_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v1_2.wav" id="sleep_v1_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v1_3.wav" id="sleep_v1_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v2_1.wav" id="sleep_v2_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v2_2.wav" id="sleep_v2_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v2_3.wav" id="sleep_v2_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v3_1.wav" id="sleep_v3_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v3_2.wav" id="sleep_v3_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/zombie/sounds/sleep_v3_3.wav" id="sleep_v3_3"]
+
+[sub_resource type="AudioStreamRandomizer" id="sleep_v1"]
+streams_count = 3
+stream_0/stream = ExtResource("sleep_v1_1")
+stream_1/stream = ExtResource("sleep_v1_2")
+stream_2/stream = ExtResource("sleep_v1_3")
+
+[sub_resource type="AudioStreamRandomizer" id="sleep_v2"]
+streams_count = 3
+stream_0/stream = ExtResource("sleep_v2_1")
+stream_1/stream = ExtResource("sleep_v2_2")
+stream_2/stream = ExtResource("sleep_v2_3")
+
+[sub_resource type="AudioStreamRandomizer" id="sleep_v3"]
+streams_count = 3
+stream_0/stream = ExtResource("sleep_v3_1")
+stream_1/stream = ExtResource("sleep_v3_2")
+stream_2/stream = ExtResource("sleep_v3_3")
+
+[resource]
+script = ExtResource("script")
+breath = Array[AudioStream]([SubResource("sleep_v1"), SubResource("sleep_v2"), SubResource("sleep_v3")])
+growl = Array[AudioStream]([ExtResource("alert_v1_1"), ExtResource("alert_v1_2"), ExtResource("alert_v1_3")])
+attack = Array[AudioStream]([ExtResource("attack_v1_1"), ExtResource("attack_v1_2"), ExtResource("attack_v1_3"), ExtResource("attack_v2_1"), ExtResource("attack_v2_2"), ExtResource("attack_v2_3")])
+pain = Array[AudioStream]([ExtResource("pain_v2_1"), ExtResource("pain_v2_2"), ExtResource("pain_v2_3"), ExtResource("pain_v3_1"), ExtResource("pain_v3_2"), ExtResource("pain_v3_3")])
+death = Array[AudioStream]([ExtResource("death_v1_1"), ExtResource("death_v1_2"), ExtResource("death_v1_3"), ExtResource("death_v5_1"), ExtResource("death_v5_2"), ExtResource("death_v5_3")])

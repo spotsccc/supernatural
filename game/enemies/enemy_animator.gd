@@ -3,15 +3,25 @@ extends RefCounted
 ## Выбирает анимацию по состоянию врага. Работает одинаково у хоста и у клиентов:
 ## скорость ходьбы берёт из того, как враг на самом деле сдвинулся за кадр.
 ##
-## Движения ищет в модели по именам sleep, alert, wake, scream, idle, move, attack.
+## Движения ищет в модели по именам sleep, alert, wake, scream, idle, move, attack, snuff,
+## death_a (кубарем вперёд) и death_b (отброшен на спину).
 ## Чего в модели нет, строит из поз EnemyPoses. Придёт модель со своими анимациями — код не меняем.
 
+const RULES: EnemyRules = preload("res://game/enemies/enemy_rules.tres")
 const BLEND: float = 0.2
+const LOOPED: Array[StringName] = [&"sleep", &"alert", &"idle", &"move", &"snuff"]
 ## Библиотека построенных движений внутри AnimationPlayer.
 const BUILT: StringName = &"built"
 
 ## С какой скоростью идёт анимация move без ускорения, м/с.
 var move_speed: float = 2.5
+## На какой секунде wake начинается крик, если он снят вместе с подъёмом. 0 — крик отдельно, в scream.
+## Подъём растягиваем так, чтобы рот открылся ровно тогда, когда крик услышит дом.
+var scream_at: float = 0.0
+## Кричит, стоя на месте. Зомби так не делает: поднялся и сразу побежал.
+var is_scream_in_place: bool = true
+## Враг стоит у алтаря: вместо покоя гасит свечу.
+var is_snuffing: bool = false
 ## Анимацию включает сам владелец (режим съёмки у зомби).
 var is_manual: bool = false
 ## Одинаковые для всех врагов одного вида, поэтому строим один раз.
@@ -30,6 +40,9 @@ func _init(player: AnimationPlayer, _skeleton: Skeleton3D) -> void:
 	# Анимация обновляет кости в physics-кадре, как и физика. Иначе хитбоксы на костях
 	# отстают от модели на кадр и пуля «проходит» сквозь руку.
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	for role: StringName in LOOPED:
+		if _player.has_animation(role):
+			_player.get_animation(role).loop_mode = Animation.LOOP_LINEAR
 
 
 ## Задать, какая анимация модели играет роль move, attack и так далее.
@@ -57,12 +70,20 @@ func show_state(previous: Enemy.State, state: Enemy.State) -> void:
 		Enemy.State.ALERTED:
 			_play(&"alert", 0.4)
 		Enemy.State.WAKING:
-			_play(&"wake", 0.2)
+			_play(&"wake", 0.2, scream_at / RULES.waking_time if scream_at > 0.0 else 1.0)
 		Enemy.State.HUNTING:
-			if previous == Enemy.State.WAKING:
+			if previous == Enemy.State.WAKING and not is_scream_in_place:
+				_play(&"move", 0.3)
+			elif previous == Enemy.State.WAKING and scream_at > 0.0:
+				_play_once(&"wake", 1.0)
+				_player.seek(scream_at)
+				_busy_left -= scream_at
+			elif previous == Enemy.State.WAKING:
 				_play_once(&"scream", 1.0)
 			elif previous == Enemy.State.SLEEPING or previous == Enemy.State.ALERTED:
 				_play_once(&"wake", 1.6)  # ночь: встаёт быстрее и без крика
+				if scream_at > 0.0:
+					_busy_left = scream_at / 1.6
 			else:
 				_play_from_random(&"idle", 0.0)
 
@@ -75,6 +96,20 @@ func get_busy_time() -> float:
 func play_attack() -> void:
 	_play_once(&"attack", 1.0)
 	_player.seek(0.0)  # второй удар подряд начинаем сначала, а не досматриваем первый
+
+
+## Есть ли в самой модели такое движение.
+func has_own(role: StringName) -> bool:
+	return _player.has_animation(_names.get(role, role))
+
+
+func play_death(role: StringName) -> void:
+	_player.speed_scale = 1.0
+	_player.play(_names.get(role, role), 0.08)
+
+
+func get_speed() -> float:
+	return _speed
 
 
 func set_speed(speed: float) -> void:
@@ -96,7 +131,7 @@ func tick(delta: float, position: Vector3) -> void:
 	if _speed > 0.3:
 		_play(&"move", BLEND, clampf(_speed / move_speed, 0.4, 1.6))
 	else:
-		_play(&"idle", BLEND)
+		_play(&"snuff" if is_snuffing and has_own(&"snuff") else &"idle", BLEND)
 
 
 func _resolve(role: StringName) -> StringName:
