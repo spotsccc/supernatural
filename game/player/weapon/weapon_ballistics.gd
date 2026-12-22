@@ -38,6 +38,23 @@ static func cast(
 	return hit if thick.is_empty() else thick
 
 
+## Полёт пули: то же, что cast, но сквозь призрачных врагов она летит дальше.
+## Кого пробивает насквозь, решает сам враг: Hitbox.lets_through(is_blessed).
+static func cast_bullet(
+	space: PhysicsDirectSpaceState3D, from: Vector3, direction: Vector3, distance: float,
+	radius: float, exclude: Array[RID], is_blessed: bool
+) -> Dictionary:
+	var passed: Array[RID] = exclude.duplicate()
+	while true:
+		var hit: Dictionary = cast(space, from, direction, distance, radius, passed)
+		var target: CollisionObject3D = hit.get("collider") as CollisionObject3D
+		if target == null or not target.has_method(&"lets_through") \
+				or not target.call(&"lets_through", is_blessed):
+			return hit
+		passed.append(target.get_rid())
+	return {}
+
+
 ## Ближайшая стена между двумя точками или пусто. Враги не считаются.
 static func find_wall(
 	space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID]

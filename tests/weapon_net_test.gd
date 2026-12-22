@@ -2,9 +2,9 @@ extends Node
 ## Проверка оружия по настоящей сети: клиент стреляет, хост считает патроны и урон.
 ## Запуск: tests/run_all.sh. Аргумент после «--»: host или client.
 
-const TOWN: String = "res://game/world/town.tscn"
+const ARENA: String = "res://tests/arena.tscn"
 const TIMEOUT: float = 25.0
-## Высоко над городом, чтобы дома не мешали стрелять.
+## Высоко над площадкой, чтобы ничто не мешало стрелять.
 const SPOT: Vector3 = Vector3(0.0, 40.0, 0.0)
 const TARGET_NAME: String = "NetTarget"
 
@@ -50,7 +50,7 @@ func _ready() -> void:
 func _run_host() -> void:
 	_check("сервер запущен", Network.host_game(), OK)
 	await multiplayer.peer_connected
-	get_tree().change_scene_to_file(TOWN)
+	get_tree().change_scene_to_file(ARENA)
 	await _until(func() -> bool: return get_tree().get_nodes_in_group(&"players").size() == 2)
 	var client: Node3D = _player(multiplayer.get_peers()[0])
 	var inventory: Inventory = client.get_node(^"Inventory")
@@ -72,7 +72,7 @@ func _run_client() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check("клиент создан", Network.join_game("127.0.0.1"), OK)
 	await multiplayer.connected_to_server
-	get_tree().change_scene_to_file(TOWN)
+	get_tree().change_scene_to_file(ARENA)
 	await _until(func() -> bool:
 		return get_tree().current_scene != null and _player(multiplayer.get_unique_id()) != null)
 	var player: Node3D = _player(multiplayer.get_unique_id())

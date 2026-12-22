@@ -279,6 +279,27 @@ func is_ready() -> bool:
 		and _clock >= _equipped_at + EQUIP_TIME
 
 
+## Сколько осталось в самом оружии: патронов или секунд бензина. Кулаки и топор всегда готовы, у них 1.
+func get_loaded() -> float:
+	var stack: ItemStack = get_held_stack()
+	if stats == null:
+		return 0.0
+	# Смотрим на предмет, а не на stats: у пустой пилы там уже параметры дубинки.
+	var kind: WeaponStats.Kind = stats.kind if stack == null else Arsenal.BY_ITEM[stack.id].kind
+	match kind:
+		WeaponStats.Kind.GUN: return stack.loaded
+		WeaponStats.Kind.SAW: return stack.fuel
+	return 1.0
+
+
+## Сколько патронов или канистр к этому оружию лежит в карманах.
+func get_reserve() -> int:
+	var stack: ItemStack = get_held_stack()
+	if stack == null or not Arsenal.BY_ITEM.has(stack.id):
+		return 0
+	return inventory.count_of(Arsenal.BY_ITEM[stack.id].ammo_id)
+
+
 func _process_trigger(delta: float) -> void:
 	if not can_act():
 		_stop_actions()
@@ -340,8 +361,8 @@ func _shoot() -> bool:
 	var targets: Array = []  # что просим у хоста: [путь, точка в мире]
 	var marks: Array = []    # что рисуем у всех: [путь, точка и нормаль в координатах цели]
 	for direction: Vector3 in WeaponBallistics.get_directions(view, stats):
-		var hit: Dictionary = WeaponBallistics.cast(
-			space, get_eye(), direction, stats.max_range, stats.hit_radius, players)
+		var hit: Dictionary = WeaponBallistics.cast_bullet(
+			space, get_eye(), direction, stats.max_range, stats.hit_radius, players, gun.loaded_blessed > 0)
 		if hit.is_empty() or hit["collider"] == null:
 			continue
 		if WeaponBallistics.is_target(hit["collider"]):
