@@ -54,6 +54,15 @@ func apply_damage(info: DamageInfo) -> void:
 	died.emit(self, info)
 
 
+## Хост: ночь началась. Враг просыпается без крика и идёт к алтарю, порог дома его больше не держит.
+## Потомок дополняет: переключается на игрока по правилам спецификации и возвращается к алтарю.
+func start_night(altar_position: Vector3) -> void:
+	if not multiplayer.is_server() or not is_alive():
+		return
+	state = State.HUNTING
+	_on_night_started(altar_position)
+
+
 ## Сколько здоровья снимет удар. 0 значит, что враг неуязвим к нему (призрак, голем).
 func _filter_damage(info: DamageInfo) -> int:
 	return info.get_total()
@@ -68,6 +77,10 @@ func _on_immune_hit(_info: DamageInfo) -> void:
 
 
 func _on_killed(_info: DamageInfo) -> void:
+	pass
+
+
+func _on_night_started(_altar_position: Vector3) -> void:
 	pass
 
 
