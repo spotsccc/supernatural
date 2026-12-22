@@ -12,9 +12,9 @@ const LINEUPS: Dictionary[StringName, Array] = {
 	&"fists": [Vector2(0.2, -2.6)],
 	&"axe": [Vector2(0.1, -3.4), Vector2(0.9, -6.6)],
 	&"chainsaw": [Vector2(0.1, -3.2), Vector2(0.8, -5.0)],
-	&"revolver": [Vector2(0.3, -6.0), Vector2(1.2, -8.0), Vector2(-0.4, -10.5)],
-	&"shotgun": [Vector2(0.3, -5.6), Vector2(1.2, -5.8), Vector2(-0.6, -6.0), Vector2(0.4, -10.0)],
-	&"rifle": [Vector2(0.4, -11.0), Vector2(1.0, -14.0), Vector2(0.0, -18.0)],
+	&"revolver": [Vector2(0.3, -4.6), Vector2(1.0, -6.4), Vector2(-0.4, -8.0)],
+	&"shotgun": [Vector2(0.2, -4.4), Vector2(1.0, -5.0), Vector2(-0.6, -5.2)],
+	&"rifle": [Vector2(0.3, -6.5), Vector2(1.0, -9.0), Vector2(0.0, -11.5)],
 }
 const AIM_PART: Dictionary[StringName, String] = {
 	&"fists": "Head", &"axe": "Head", &"chainsaw": "Chest", &"revolver": "Head", &"shotgun": "Chest", &"rifle": "Chest",
