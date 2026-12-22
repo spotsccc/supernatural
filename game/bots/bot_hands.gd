@@ -9,6 +9,8 @@ const GUN_SLOT: int = 1
 const MELEE_DISTANCE: float = 2.2
 ## Подходим чуть ближе, чем достаёт оружие: враг ещё и двигается.
 const MELEE_STOP: float = 1.0
+## Голем широкий: топор достаёт до него отсюда, а отскочить от замаха успеваешь.
+const GOLEM_STOP: float = 1.9
 const MELEE_ANGLE: float = 20.0
 ## Прицел считаем наведённым, если он отклонился от цели не больше этого, в метрах.
 const AIM_TOLERANCE: float = 0.25
@@ -31,6 +33,9 @@ class Attempt:
 	var health: int
 	var left: float = CHECK_DELAY
 
+
+## Патроны берегут для другого врага: этого бьём врукопашную.
+var is_gun_saved: bool = false
 
 var _player: Player
 var _senses: BotSenses
@@ -76,7 +81,7 @@ func can_hurt(enemy: Enemy) -> bool:
 
 ## Можно ли стрелять: есть патроны, враг в пределах дальности и выстрел никого не разбудит.
 func can_shoot(enemy: Enemy) -> bool:
-	if not _has_ammo() or not _is_useful(enemy, GUN_SLOT):
+	if is_gun_saved or not _has_ammo() or not _is_useful(enemy, GUN_SLOT):
 		return false
 	var gun: WeaponStats = Arsenal.get_stats(_player.inventory.gun)
 	return _player.get_eyes().origin.distance_to(BotSenses.get_aim_point(enemy)) <= _get_gun_range(gun) \

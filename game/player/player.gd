@@ -27,6 +27,9 @@ var wants_sprint: bool = false
 var wants_crouch: bool = false
 var wants_jump: bool = false
 
+## Персонажем с именем человека управляет код: прогоны баланса без людей. Клавиатура его не двигает.
+var is_driven: bool = false
+
 # Эти два свойства хозяин рассылает через StateSync.
 @export var is_crouching: bool = false
 @export var is_flashlight_on: bool = false:
@@ -84,7 +87,7 @@ func _ready() -> void:
 
 ## Мой собственный игрок, которым я управляю с клавиатуры. У ботов на хосте это false.
 func is_local_human() -> bool:
-	return is_multiplayer_authority() and name.to_int() > 0
+	return is_multiplayer_authority() and name.to_int() > 0 and not is_driven
 
 
 ## Может ли игрок стрелять, бить, брать и выбрасывать вещи. Верно у хозяина и на хосте.

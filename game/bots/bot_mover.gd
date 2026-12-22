@@ -10,6 +10,11 @@ const NEIGHBOR_DISTANCE: float = 0.9
 const STUCK_TIME: float = 0.5
 const STUCK_SPEED: float = 0.4
 const SIDESTEP_TIME: float = 0.5
+## Куда по очереди обходим помеху, в градусах от пути. Между открытой дверью и мебелью
+## шага вбок мало: приходится отступить и зайти заново.
+const SIDESTEPS: Array[float] = [72.0, -72.0, 125.0, -125.0, 180.0, 100.0, -100.0]
+## Ушли от места, где упёрлись, на столько метров — помеха позади.
+const UNSTUCK_DISTANCE: float = 1.5
 ## После этого запаса сил бот не бежит: взмаху топора нужно 25.
 const SPRINT_STAMINA: float = 40.0
 const LOOK_AHEAD: float = 1.0
@@ -25,7 +30,9 @@ var _path_index: int = 0
 var _repath_left: float = 0.0
 var _stuck_time: float = 0.0
 var _sidestep_left: float = 0.0
-var _side: float = 1.0
+## Сколько раз подряд упёрлись на одном месте и где оно.
+var _tries: int = 0
+var _stuck_place: Vector3 = Vector3.INF
 var _direction: Vector3 = Vector3.ZERO
 
 
@@ -63,7 +70,7 @@ func go_to(goal: Vector3, stop_distance: float, delta: float, is_hurrying: bool 
 func step(direction: Vector3, is_hurrying: bool = false) -> void:
 	_direction = (direction.normalized() + _push_from_players()).limit_length(1.0)
 	if _sidestep_left > 0.0:
-		_direction = _direction.rotated(Vector3.UP, _side * PI * 0.4)
+		_direction = _direction.rotated(Vector3.UP, deg_to_rad(SIDESTEPS[(_tries - 1) % SIDESTEPS.size()]))
 	# Смотреть бот может в другую сторону, поэтому переводим направление в его координаты.
 	var local: Vector3 = _player.global_basis.inverse() * _direction
 	_player.move_input = Vector2(local.x, local.z)
@@ -135,8 +142,12 @@ func _check_stuck(delta: float) -> void:
 	if door != null:
 		_player.interactor.start_hold(door)
 		return
-	_side = -_side
-	_sidestep_left = SIDESTEP_TIME
+	if _player.global_position.distance_to(_stuck_place) > UNSTUCK_DISTANCE:
+		_stuck_place = _player.global_position
+		_tries = 0
+	_tries += 1
+	# Каждый круг попыток отходим дальше.
+	_sidestep_left = SIDESTEP_TIME * (1.0 + floorf(float(_tries - 1) / SIDESTEPS.size()))
 
 
 ## Только закрытая дверь: открытую бот захлопнул бы сам перед собой.

@@ -23,7 +23,14 @@ const WALLED_STOP: float = 0.8
 const GUARD_ANGLES: Array[float] = [-65.0, 65.0, 0.0]
 ## Напарник мог сдвинуть бота, которому сказали стоять. На столько метров не возвращаемся.
 const STAY_RADIUS: float = 0.6
-const ITEM_VISIBLE_HEIGHT: float = 0.15
+## Достаточно, чтобы вещь в открытом сундуке не заслоняла его стенка.
+const ITEM_VISIBLE_HEIGHT: float = 0.35
+## Насколько дальше удара голема отходим.
+const DODGE_MARGIN: float = 0.5
+## Ближе к месту удара во время замаха не подходим: бежать и отскакивать уже поздно.
+const WAIT_MARGIN: float = 1.2
+## Лежачего ближе этого к голему не поднимаем.
+const GOLEM_REACH: float = 4.0
 
 var job: Job = Job.POST
 ## Чем занят: лежачий, предмет или свеча. Другие боты за это не возьмутся.
@@ -36,6 +43,8 @@ var _mover: BotMover
 var _hands: BotHands
 var _think_left: float = randf() * THINK_TIME
 var _threat_time: float = 0.0
+## Сколько секунд видим замах, под которым стоим.
+var _danger_time: float = 0.0
 var _leader: Player
 var _is_moving_to_post: bool = false
 ## Где стоять. Меняется в _update_post.
@@ -234,11 +243,18 @@ func _find_downed() -> Player:
 			continue
 		if other.vitals.reviver_id != 0 and other.vitals.reviver_id != _player.name.to_int():
 			continue
-		if _is_claimed_inside(other) or not _can_go_to(other, STATS.revive_range):
+		if _is_golem_over(other) or _is_claimed_inside(other) or not _can_go_to(other, STATS.revive_range):
 			continue
 		if best == null or _distance(other) < _distance(best):
 			best = other
 	return best
+
+
+## Поднимать под ногами голема — лечь рядом. Сначала его убивают или уводят.
+func _is_golem_over(downed: Player) -> bool:
+	return get_tree().get_nodes_in_group(Enemy.GROUP).any(func(node: Node) -> bool:
+		return node is Golem and (node as Golem).is_alive() \
+			and (node as Golem).global_position.distance_to(downed.global_position) < GOLEM_REACH)
 
 
 ## Спецификация: бот берёт оружие, если его нет, и патроны к нему. Остальное — только подарки игроков.
@@ -311,14 +327,18 @@ func _get_other_claims() -> Array[Node3D]:
 
 
 ## Врукопашную бот идёт, только если враг недалеко от места, где боту положено быть.
+## На голема выходят все: в одиночку его рубят полминуты, и каждый удар роняет.
 func _is_worth_chasing(enemy: Enemy) -> bool:
-	return _post.distance_to(enemy.global_position) <= STATS.chase_distance \
+	var reach: float = STATS.golem_chase_distance if enemy is Golem else STATS.chase_distance
+	return _post.distance_to(enemy.global_position) <= reach \
 		and _is_allowed_house(enemy.global_position)
 
 
 # ---------- Выполняем ----------
 
 func _act(delta: float) -> void:
+	if _dodge(delta):
+		return
 	match job:
 		Job.FIGHT:
 			_fight(delta)
@@ -340,6 +360,25 @@ func _act(delta: float) -> void:
 			_hold_post(delta)
 	_hands.release()
 	_hands.prepare()
+
+
+## Удар голема роняет с полного здоровья, зато замах длится секунду: бросаем всё и отходим.
+func _dodge(delta: float) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var golem: Golem = node as Golem
+		if golem == null or not golem.threatens(_player.global_position, DODGE_MARGIN):
+			continue
+		_danger_time += delta
+		if _danger_time < STATS.reaction_time:
+			return false
+		_drop_job()
+		_hands.release()
+		_look_at(BotSenses.get_aim_point(golem), delta)
+		# От самого голема, а не от места удара: иначе бот бежал бы прямо в него.
+		_mover.step(BotMover.flat(_player.global_position - golem.global_position))
+		return true
+	_danger_time = 0.0
+	return false
 
 
 func _use(target: Node3D, place: Vector3, delta: float) -> void:
@@ -407,7 +446,12 @@ func _fight(delta: float) -> void:
 		else:
 			_hold_ground(delta)
 	elif _is_worth_chasing(threat) or offset.length() <= STATS.danger_distance:
-		_mover.go_to(threat.global_position, BotHands.MELEE_STOP, delta)
+		var golem: Golem = threat as Golem
+		if golem != null and golem.threatens(_player.global_position, WAIT_MARGIN):
+			_mover.stop()  # подойдём, когда кулаки опустятся
+			return
+		var stop: float = BotHands.GOLEM_STOP if golem != null else BotHands.MELEE_STOP
+		_mover.go_to(threat.global_position, stop, delta)
 	else:
 		_hold_ground(delta)
 
