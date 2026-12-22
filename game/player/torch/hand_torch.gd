@@ -24,6 +24,12 @@ const WALL_FAR: float = 1.0
 const WALL_DIMMING: float = 0.5
 const DIMMING_SPEED: float = 2.5
 const WALL_LAYER: int = 1
+## Каждый огонь считается на всех точках внутри своего радиуса, и четыре факела рядом роняли частоту кадров.
+## У чужих радиусы меньше: слабому свету хватает самого напарника, основному — круга под ногами.
+const MATE_RANGE: float = 2.8
+const MATE_HAND_RANGE: float = 1.7
+## Малый радиус темнит края тела, поэтому сам свет ярче.
+const MATE_HAND_ENERGY: float = 1.0
 
 var is_lit: bool = false:
 	set = _set_lit
@@ -60,6 +66,9 @@ func setup(head: Node3D, view: WeaponModel, is_mine: bool) -> void:
 	_flame = view.get_node(^"Flame")
 	_hand = view.get_node(^"LeftHand")
 	if not is_mine:
+		_light.omni_range = MATE_RANGE
+		_hand_light.omni_range = MATE_HAND_RANGE
+		_hand_light.light_energy = MATE_HAND_ENERGY
 		view.make_remote()
 		var fire: MeshInstance3D = _flame.get_node(^"Mesh")
 		(fire.mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"z_clip", 1.0)
