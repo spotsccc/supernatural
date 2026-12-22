@@ -15,7 +15,6 @@ const ZOMBIE_POINTS: Array[Vector3] = [Vector3(0.7, 0.0, -10.0), Vector3(-0.3, 0
 
 const SOUNDS: Dictionary[String, Array] = {
 	".357 Магнум": [preload("fx/revolver_shot_1.wav"), preload("fx/revolver_shot_2.wav"), preload("fx/revolver_shot_3.wav")],
-	".357 с эхом": [preload("fx/shots/echo_1.wav")],
 	"вестерн": [preload("fx/shots/western_1.wav"), preload("fx/shots/western_2.wav"), preload("fx/shots/western_3.wav")],
 	".357 + вестерн": [preload("fx/shots/mix_1.wav"), preload("fx/shots/mix_2.wav"), preload("fx/shots/mix_3.wav")],
 }

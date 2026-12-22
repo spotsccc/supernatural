@@ -5,6 +5,11 @@
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_1.wav" id="s1"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_2.wav" id="s2"]
 [ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/mix_3.wav" id="s3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_body.tres" id="hb"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head.tres" id="hh"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_1.wav" id="d1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_2.wav" id="d2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/dry_v1_3.wav" id="d3"]
 
 [resource]
 script = ExtResource("1")
@@ -15,7 +20,7 @@ damage = 18.0
 fire_interval = 1.0
 max_range = 20.0
 hit_radius = 0.24
-knockback = 6.0
+knockback = 7.0
 pellet_grid = Vector2i(3, 3)
 pellet_spread = Vector2(10, 4)
 half_damage_distance = 10.0
@@ -35,3 +40,6 @@ blast_light = 8.0
 blast_sparks = 34
 blast_smoke = 5
 shot_sounds = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+body_hit_sound = ExtResource("hb")
+head_hit_sound = ExtResource("hh")
+dry_sounds = Array[AudioStream]([ExtResource("d1"), ExtResource("d2"), ExtResource("d3")])

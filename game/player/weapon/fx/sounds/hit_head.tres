@@ -1,0 +1,24 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v1_1.wav" id="s1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v1_2.wav" id="s2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v1_3.wav" id="s3"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v2_1.wav" id="s4"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v2_2.wav" id="s5"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v2_3.wav" id="s6"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v3_1.wav" id="s7"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v3_2.wav" id="s8"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/hit_head_v3_3.wav" id="s9"]
+
+[resource]
+random_pitch = 1.05
+streams_count = 9
+stream_0/stream = ExtResource("s1")
+stream_1/stream = ExtResource("s2")
+stream_2/stream = ExtResource("s3")
+stream_3/stream = ExtResource("s4")
+stream_4/stream = ExtResource("s5")
+stream_5/stream = ExtResource("s6")
+stream_6/stream = ExtResource("s7")
+stream_7/stream = ExtResource("s8")
+stream_8/stream = ExtResource("s9")

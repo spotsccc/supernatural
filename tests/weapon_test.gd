@@ -164,7 +164,7 @@ func _test_magazine() -> void:
 	_check("идёт перезарядка", _weapon.is_reloading, true)
 	_check("не стреляет, пока перезаряжается", _weapon.try_fire(_weapon.get_parent(), null), false)
 	_weapon.release_trigger()
-	await _wait(2.0)
+	await _wait(2.3)
 	_check("перезарядка из кармана", [_inventory.gun.loaded, _inventory.gun.loaded_blessed, _inventory.count_of(&"ammo_revolver")], [6, 2, 4])
 
 	_hold(&"shotgun", 0)

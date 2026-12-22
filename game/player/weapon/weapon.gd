@@ -27,6 +27,7 @@ const HOLES_GROUP: StringName = &"bullet_holes"
 const CLICK_BUFFER: float = 0.18
 const DRY_CLICK_PAUSE: float = 0.3
 const EQUIP_TIME: float = 0.3
+const HIT_SOUND_SCENE: PackedScene = preload("res://game/player/weapon/hit_sound.tscn")
 ## Пила трясёт камеру, пока режет: сколько тряски держать и как быстро она пропадает без цели.
 const SAW_SHAKE: float = 0.42
 const SAW_CUT_TIME: float = 0.16
@@ -236,6 +237,7 @@ func _stop_actions() -> void:
 	_spread = 0.0
 	if is_reloading:
 		is_reloading = false
+		_action_sound.stop()
 		if _model != null:
 			_model.stop_reload()
 	if _is_sawing:
@@ -497,6 +499,7 @@ func _show_shot(marks: Array) -> void:
 		_play_basic_shot()
 	for mark: Array in marks:
 		_show_mark(mark, true)
+	_play_hits(marks)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -591,6 +594,35 @@ func _play_juicy_shot() -> void:
 		_shot_sound.stream = stats.shot_sounds.pick_random()
 		_shot_sound.pitch_scale = randf_range(0.96, 1.04)
 		_shot_sound.play()
+
+
+## Один звук на врага, сколько бы дробин он ни поймал. Попадание в голову важнее.
+func _play_hits(marks: Array) -> void:
+	if stage != Stage.JUICY:
+		return
+	var heard: Dictionary[Node, Hitbox] = {}
+	for mark: Array in marks:
+		var hitbox: Hitbox = get_node_or_null(mark[0]) as Hitbox
+		if hitbox != null and (not heard.has(hitbox.owner_enemy) or hitbox.group == Hitbox.Group.HEAD):
+			heard[hitbox.owner_enemy] = hitbox
+	for hitbox: Hitbox in heard.values():
+		var sound: AudioStream = stats.body_hit_sound
+		if hitbox.group == Hitbox.Group.HEAD:
+			sound = stats.head_hit_sound
+		if sound != null:
+			_play_hit_later(sound, hitbox.global_position, stats.hit_sound_delay)
+
+
+func _play_hit_later(sound: AudioStream, point: Vector3, delay: float) -> void:
+	await get_tree().create_timer(delay, false).timeout
+	if not is_inside_tree():
+		return
+	var player: AudioStreamPlayer3D = HIT_SOUND_SCENE.instantiate()
+	player.stream = sound
+	add_child(player)
+	player.global_position = point
+	player.finished.connect(player.queue_free)
+	player.play()
 
 
 func _play_action(sounds: Array[AudioStream]) -> void:

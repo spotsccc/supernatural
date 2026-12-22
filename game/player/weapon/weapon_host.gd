@@ -16,7 +16,7 @@ const EARLY_SHARE: float = 0.5
 const SAW_NOISE_INTERVAL: float = 0.5
 const SAW_SYNC_INTERVAL: float = 0.5
 ## Сколько дробин нужно поймать, чтобы отлететь в полную силу, и какая доля остаётся от одной.
-const FULL_KNOCKBACK_PELLETS: float = 6.0
+const FULL_KNOCKBACK_PELLETS: float = 4.0
 const MIN_KNOCKBACK_SHARE: float = 0.4
 
 var _clock: float = 0.0

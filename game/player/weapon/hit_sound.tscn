@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="HitSound" type="AudioStreamPlayer3D"]
+top_level = true
+unit_size = 15.0
+max_db = -1.0

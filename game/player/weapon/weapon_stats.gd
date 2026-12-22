@@ -96,8 +96,12 @@ enum Kind {
 ## Перезарядка, а если патроны вставляют по одному, то один патрон.
 @export var reload_sounds: Array[AudioStream] = []
 @export var swing_sounds: Array[AudioStream] = []
-## Удар во что-то твёрдое. Звук попадания по врагу играет сам враг.
+## Удар во что-то твёрдое.
 @export var strike_sounds: Array[AudioStream] = []
+## Попадание по врагу. Звучит чуть позже выстрела, иначе выстрел его заглушает.
+@export var body_hit_sound: AudioStream
+@export var head_hit_sound: AudioStream
+@export var hit_sound_delay: float = 0.045
 ## Пила: холостой ход и под нагрузкой, оба зациклены.
 @export var idle_loop: AudioStream
 @export var cut_loop: AudioStream
