@@ -137,9 +137,9 @@ func disturb() -> void:
 	_hearing.disturb()
 
 
-## Хост: показать всем удар.
-func show_attack() -> void:
-	_show_attack.rpc()
+## Хост: показать всем удар. since — сколько секунд замах уже идёт, если враг сорвался в бег посреди него.
+func show_attack(is_running: bool = false, since: float = 0.0) -> void:
+	_show_attack.rpc(is_running, since)
 
 
 ## Карта, по которой враг ищет путь. У огромного голема своя, без узких проходов.
@@ -149,7 +149,7 @@ func get_navigation_map() -> RID:
 
 ## Хост: замах закончился. target — на кого замахивались, он мог уже отойти.
 func strike(target: Node3D) -> void:
-	if EnemyHunter.is_active(target) and _hunter.can_reach(target):
+	if EnemyHunter.is_active(target) and _hunter.can_reach(target) and _hunter.is_facing(target):
 		_hunter.hit(target)
 
 
@@ -292,9 +292,14 @@ func _play_wound(point: Vector3, direction: Vector3, hitbox: Hitbox, strength: f
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
-func _show_attack() -> void:
-	if is_alive():
+func _show_attack(is_running: bool, since: float) -> void:
+	if not is_alive():
+		return
+	if is_running:
+		_animator.play_lunge(since)
+	else:
 		_animator.play_attack()
+	if since == 0.0:
 		_voice.play_attack()
 		_on_attack_shown()
 

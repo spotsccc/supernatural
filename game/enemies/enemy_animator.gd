@@ -104,6 +104,13 @@ func play_attack() -> void:
 	_player.seek(0.0)  # второй удар подряд начинаем сначала, а не досматриваем первый
 
 
+## Удар на бегу. since — с какой секунды начать, если замах уже идёт.
+func play_lunge(since: float) -> void:
+	_play_once(&"lunge", 1.0)
+	_player.seek(since)
+	_busy_left -= since
+
+
 ## Пятится от толчка ровно столько, сколько не может бить.
 func play_reel(time: float) -> void:
 	_player.speed_scale = 1.0
