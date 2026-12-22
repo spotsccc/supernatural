@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="card"]
+albedo_color = Color(0.36, 0.2, 0.14, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="label"]
+albedo_color = Color(0.78, 0.7, 0.52, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="brass"]
+albedo_color = Color(0.78, 0.58, 0.25, 1)
+roughness = 0.35
+metallic = 0.7
+
+[sub_resource type="StandardMaterial3D" id="tip"]
+albedo_color = Color(0.45, 0.32, 0.26, 1)
+roughness = 0.5
+metallic = 0.4
+
+[sub_resource type="BoxMesh" id="mesh0"]
+material = SubResource("card")
+size = Vector3(0.2, 0.09, 0.13)
+
+[sub_resource type="BoxMesh" id="mesh1"]
+material = SubResource("label")
+size = Vector3(0.203, 0.04, 0.133)
+
+[sub_resource type="CylinderMesh" id="mesh2"]
+material = SubResource("brass")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh3"]
+material = SubResource("tip")
+top_radius = 0.0038499999999999997
+bottom_radius = 0.009899999999999999
+height = 0.014
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh4"]
+material = SubResource("brass")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh5"]
+material = SubResource("tip")
+top_radius = 0.0038499999999999997
+bottom_radius = 0.009899999999999999
+height = 0.014
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh6"]
+material = SubResource("brass")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh7"]
+material = SubResource("tip")
+top_radius = 0.0038499999999999997
+bottom_radius = 0.009899999999999999
+height = 0.014
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh8"]
+material = SubResource("brass")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh9"]
+material = SubResource("tip")
+top_radius = 0.0038499999999999997
+bottom_radius = 0.009899999999999999
+height = 0.014
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh10"]
+material = SubResource("brass")
+top_radius = 0.011
+bottom_radius = 0.011
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh11"]
+material = SubResource("tip")
+top_radius = 0.0038499999999999997
+bottom_radius = 0.009899999999999999
+height = 0.014
+radial_segments = 12
+rings = 1
+
+[node name="AmmoRevolver" type="Node3D"]
+
+[node name="Box" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("mesh0")
+
+[node name="Label" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+mesh = SubResource("mesh1")
+
+[node name="Shell1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.040, 0)
+mesh = SubResource("mesh2")
+
+[node name="Tip1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.062, 0)
+mesh = SubResource("mesh3")
+
+[node name="Shell2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.035, 0.040, 0)
+mesh = SubResource("mesh4")
+
+[node name="Tip2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.035, 0.062, 0)
+mesh = SubResource("mesh5")
+
+[node name="Shell3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.040, 0)
+mesh = SubResource("mesh6")
+
+[node name="Tip3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.062, 0)
+mesh = SubResource("mesh7")
+
+[node name="Shell4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035, 0.040, 0)
+mesh = SubResource("mesh8")
+
+[node name="Tip4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035, 0.062, 0)
+mesh = SubResource("mesh9")
+
+[node name="Shell5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.040, 0)
+mesh = SubResource("mesh10")
+
+[node name="Tip5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.062, 0)
+mesh = SubResource("mesh11")
