@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/settings/settings_panel.gd" id="script"]
+
+[node name="SettingsPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(520, 0)
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Box"]
+layout_mode = 2
+theme_type_variation = &"ScreenTitle"
+text = "Настройки"
+
+[node name="SensitivityRow" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Box/SensitivityRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+text = "Чувствительность мыши"
+
+[node name="Sensitivity" type="HSlider" parent="Box/SensitivityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.2
+max_value = 3.0
+step = 0.05
+
+[node name="SensitivityValue" type="Label" parent="Box/SensitivityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(52, 0)
+horizontal_alignment = 2
+
+[node name="VolumeRow" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Box/VolumeRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+text = "Громкость"
+
+[node name="Volume" type="HSlider" parent="Box/VolumeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.0
+max_value = 1.0
+step = 0.01
+
+[node name="VolumeValue" type="Label" parent="Box/VolumeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(52, 0)
+horizontal_alignment = 2
+
+[node name="FullscreenRow" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Box/FullscreenRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(200, 0)
+text = "Полный экран"
+
+[node name="Fullscreen" type="Button" parent="Box/FullscreenRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(80, 0)
+toggle_mode = true
+
+[node name="BackButton" type="Button" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Назад"

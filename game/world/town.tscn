@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://n13p6e3hl2iq"]
 
+[ext_resource type="Script" path="res://game/network/player_spawner.gd" id="player_spawner"]
 [ext_resource type="Script" uid="uid://ltdbv4186wn6" path="res://game/world/town.gd" id="1_xcqsq"]
 [ext_resource type="Material" uid="uid://c8322vb4upwmu" path="res://game/world/materials/ground.tres" id="ground"]
 [ext_resource type="PackedScene" path="res://game/world/houses/house_long.tscn" id="long"]
@@ -383,8 +384,8 @@ material = ExtResource("wood")
 [node name="Players" type="Node3D" parent="." unique_id=562918079]
 
 [node name="PlayerSpawner" type="MultiplayerSpawner" parent="." unique_id=714425973]
-_spawnable_scenes = PackedStringArray("res://game/player/player.tscn")
 spawn_path = NodePath("../Players")
+script = ExtResource("player_spawner")
 
 [node name="Enemies" type="Node3D" parent="."]
 
