@@ -15,30 +15,38 @@ static var _kept: Array[Material] = []
 
 
 ## stage — место перед камерой. Всё, что эффекты крепят к телу врага, крепится к нему.
+## По одному за кадр: сборка всех шейдеров сразу заморозила бы экран загрузки на полминуты.
 static func play(stage: Node3D) -> void:
 	# Эффекты создаются в текущей сцене. В части тестов её нет.
 	if stage.get_tree().current_scene == null:
 		return
 	var point: Vector3 = stage.global_position
 	var away: Vector3 = -stage.global_basis.z
-	HitEffects.kill(stage, point, away, stage)
-	HitEffects.burst(stage, point, away)
-	AshEffects.wisp(stage, point, away)
-	AshEffects.burn(stage, point, away, stage, 1.0)
-	for is_rising: bool in [false, true]:
-		AshEffects.crumble(stage, CRUMBLE_TIME, is_rising)
-	GolemEffects.slap(stage, point, away, stage)
-	GolemEffects.slam(stage, point)
-	_show_night(stage)
+	var effects: Array[Callable] = [
+		HitEffects.kill.bind(stage, point, away, stage),
+		HitEffects.burst.bind(stage, point, away),
+		AshEffects.wisp.bind(stage, point, away),
+		AshEffects.burn.bind(stage, point, away, stage, 1.0),
+		AshEffects.crumble.bind(stage, CRUMBLE_TIME, false),
+		AshEffects.crumble.bind(stage, CRUMBLE_TIME, true),
+		GolemEffects.slap.bind(stage, point, away, stage),
+		GolemEffects.slam.bind(stage, point),
+	]
+	for effect: Callable in effects:
+		effect.call()
+		await SceneReveal.show_part(stage.get_tree())
+	await _show_night(stage)
 
 
 ## Эти копии прячет и хранит тот, кто дал stage: без них Godot выбросил бы собранные шейдеры.
 static func _show_night(stage: Node3D) -> void:
 	for scene: PackedScene in MODELS:
 		stage.add_child(scene.instantiate())
+		await SceneReveal.show_part(stage.get_tree())
 	var salt: Node3D = (load(SaltCircle.SCENE_PATH) as PackedScene).instantiate()
 	salt.process_mode = Node.PROCESS_MODE_DISABLED  # ловить призрака этому кругу нельзя
 	stage.add_child(salt)
+	await SceneReveal.show_part(stage.get_tree())
 	for veil: Node in stage.get_tree().current_scene.find_children("DarkVeil", "MeshInstance3D", true, false):
 		var copy: MeshInstance3D = veil.duplicate() as MeshInstance3D
 		copy.set_script(null)

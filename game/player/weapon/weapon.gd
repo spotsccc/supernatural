@@ -814,6 +814,7 @@ func _warm_up() -> void:
 			particles.append(effect)
 		for node: Node in particles:
 			(node as GPUParticles3D).emitting = true
+		await SceneReveal.show_part(get_tree())
 	# Оружие рисуется двумя способами: своё поверх стен и чужое, с обычной глубиной.
 	for item_stats: WeaponStats in Arsenal.BY_ITEM.values() + [Arsenal.FISTS]:
 		for is_remote: bool in [false, true]:
@@ -821,7 +822,8 @@ func _warm_up() -> void:
 			holder.add_child(model)
 			if is_remote:
 				model.make_remote()
-	EffectsWarmUp.play(holder)
+			await SceneReveal.show_part(get_tree())
+	await EffectsWarmUp.play(holder)
 	await get_tree().create_timer(WARM_UP_TIME).timeout
 	for i in WARM_UP_FRAMES:
 		await get_tree().process_frame
