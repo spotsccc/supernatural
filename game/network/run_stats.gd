@@ -16,7 +16,7 @@ var duration: float = 0.0
 
 func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
-	RunLoader.loading_started.connect(_clear)
+	RunLoader.loading_started.connect(clear)
 	RunState.run_finished.connect(_on_run_finished)
 
 
@@ -40,7 +40,8 @@ func add_revive(rescuer_id: int, rescued_id: int) -> void:
 		revives.append(Vector2i(rescuer.index, rescued.index))
 
 
-func _clear() -> void:
+## Начать счёт заново для тех, кто сейчас в слотах.
+func clear() -> void:
 	names.clear()
 	for slot: LobbySlot in Lobby.slots:
 		names.append(slot.display_name)

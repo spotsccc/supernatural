@@ -32,6 +32,11 @@ func open() -> void:
 	_time_left = Network.SETTINGS.results_timeout
 	_return_button.visible = multiplayer.is_server()
 	_return_button.disabled = false
+	if RunLoader.is_playtest:
+		# Пробу разглядывают сколько нужно, поэтому сама она не перезапускается.
+		_time_left = 0.0
+		_countdown.text = ""
+		_return_button.text = "Начать заново"
 	var is_victory: bool = RunState.outcome == RunState.Outcome.VICTORY
 	_title.text = "Рассвет" if is_victory else "Город забрал вас"
 	_subtitle.text = "%s · %s" % ["Победа" if is_victory else "Поражение", _format_time(RunStats.duration)]

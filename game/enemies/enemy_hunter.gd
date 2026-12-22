@@ -133,6 +133,11 @@ func is_swinging() -> bool:
 	return _swing_time >= 0.0
 
 
+## Замахнулся, но ещё не ударил: самое время отскочить.
+func is_winding_up() -> bool:
+	return is_swinging() and not _has_struck
+
+
 ## Ночь: дошёл до своей точки, рядом никого.
 func has_arrived() -> bool:
 	return _enemy.is_night_hunter and target == null \

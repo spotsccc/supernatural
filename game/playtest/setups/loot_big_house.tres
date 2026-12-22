@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlaytestSetup" format=3]
+
+[ext_resource type="Script" path="res://game/playtest/playtest_setup.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Проба: большой дом"
+task = "Обыщите дом вдвоём с ботом и выйдите наружу: там появится счёт."
+place = 0
+run_seed = 4
+bots = 1
+exact_loot = Dictionary[StringName, int]({
+&"axe": 2,
+&"revolver": 1,
+&"shotgun": 1,
+&"ammo_revolver": 12,
+&"ammo_shotgun": 4,
+&"bandage": 1
+})

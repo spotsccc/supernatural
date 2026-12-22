@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/world/town.tscn" id="town"]
+[ext_resource type="PackedScene" path="res://game/playtest/playtest.tscn" id="playtest"]
+[ext_resource type="Resource" path="res://game/playtest/setups/loot_house.tres" id="setup"]
+
+[node name="Town" instance=ExtResource("town")]
+
+[node name="Spawn" parent="PlayerSpawns"]
+transform = Transform3D(0.05234, 0, 0.99863, 0, 1, 0, -0.99863, 0, 0.05234, -3.500, 0.05, 60.000)
+
+[node name="Spawn2" parent="PlayerSpawns"]
+transform = Transform3D(0.05234, 0, 0.99863, 0, 1, 0, -0.99863, 0, 0.05234, -3.421, 0.05, 58.502)
+
+[node name="Spawn3" parent="PlayerSpawns"]
+transform = Transform3D(0.05234, 0, 0.99863, 0, 1, 0, -0.99863, 0, 0.05234, -3.579, 0.05, 61.498)
+
+[node name="Spawn4" parent="PlayerSpawns"]
+transform = Transform3D(0.05234, 0, 0.99863, 0, 1, 0, -0.99863, 0, 0.05234, -3.343, 0.05, 57.004)
+
+[node name="Playtest" parent="." node_paths=PackedStringArray("house") instance=ExtResource("playtest")]
+setup = ExtResource("setup")
+house = NodePath("../Houses/House2")

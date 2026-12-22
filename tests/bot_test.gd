@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _test_quiet_house()
 	await _test_waits_for_awake()
 	await _test_no_shots_near_sleepers()
+	await _test_out_of_ammo()
 	await _test_revive()
 	await _test_items()
 	await _test_gift()
@@ -103,6 +104,19 @@ func _test_no_shots_near_sleepers() -> void:
 	await _wait(9.0)
 	_check("рядом спят: ни одного выстрела", _bot.inventory.gun.loaded, 6)
 	_check("проснувшегося зарубил", awake.is_alive(), false)
+
+
+## Кроме револьвера с одним патроном, ничего нет: после выстрела бот дерётся кулаками.
+func _test_out_of_ammo() -> void:
+	await _open_house(STREET + Vector3(-4.0, 0.0, 3.0), STREET + Vector3(-2.0, 0.0, 3.0))
+	_give(_bot, &"revolver", 1)
+	var enemy: WalkingEnemy = _world.spawn(EnemyArena.ZOMBIE, STREET + Vector3(3.0, 0.0, 0.0), Enemy.State.HUNTING)
+	await _wait(2.5)
+	_check("последний патрон потратил", _bot.inventory.gun.loaded, 0)
+	_check("перешёл на кулаки", _bot.inventory.selected, 0)
+	var health: int = enemy.health
+	await _wait(6.0)
+	_check("и бьёт ими", not is_instance_valid(enemy) or enemy.health < health, true)
 
 
 func _test_revive() -> void:
