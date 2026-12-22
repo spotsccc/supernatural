@@ -50,8 +50,7 @@ var _step_distance: float = 0.0
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _weapon: Weapon = $Head/Camera3D/Weapon
 @onready var _flashlight: SpotLight3D = $Head/Camera3D/Flashlight
-@onready var _body: MeshInstance3D = $Body
-@onready var _visor: MeshInstance3D = $Head/Visor
+@onready var _body: PlayerBody = $Body
 @onready var _collision: CollisionShape3D = $CollisionShape3D
 @onready var _capsule: CapsuleShape3D = _collision.shape as CapsuleShape3D
 @onready var _hud: Hud = $Hud
@@ -67,9 +66,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var is_mine: bool = is_local_human()
 	_camera.current = is_mine
-	# Своё тело не показываем, чтобы камера не смотрела изнутри капсулы.
-	_body.visible = not is_mine
-	_visor.visible = not is_mine
+	_flashlight.shadow_caster_mask &= ~(PlayerBody.BODY_LAYER | WeaponModel.VIEW_LAYER)
 	set_process_unhandled_input(is_mine)
 	if is_mine:
 		_hud.setup(self)
@@ -78,6 +75,7 @@ func _ready() -> void:
 	else:
 		_hud.queue_free()
 		_weapon.make_remote()  # чужое оружие рисуем с обычной глубиной
+	_body.setup(self, _weapon, _head, is_mine)
 	vitals.downed.connect(_on_downed)
 	vitals.revived.connect(_on_revived)
 	vitals.died.connect(_on_died)
@@ -305,9 +303,6 @@ func _update_posture(delta: float) -> void:
 	if _capsule.height != height:
 		_capsule.height = height
 		_collision.position.y = height / 2.0
-	_body.rotation.x = PI / 2.0 if is_lying else 0.0
-	_body.position.y = _capsule.radius if is_lying else height / 2.0
-	_body.scale.y = 1.0 if is_lying else height / stats.stand_height
 
 
 func _set_flashlight(value: bool) -> void:
@@ -336,5 +331,5 @@ func _on_died() -> void:
 	# Тело остаётся лежать, но никому не мешает и врагам не стена.
 	_collision.set_deferred(&"disabled", true)
 	if is_local_human():
-		_body.visible = true
+		_body.reveal()
 		spectator.start(self)

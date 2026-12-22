@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://game/player/weapon/pistol.tscn" id="2"]
 [ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="3_netsync"]
 [ext_resource type="Script" path="res://game/player/components/inventory.gd" id="4_inventory"]
+[ext_resource type="Script" path="res://game/player/body/player_body.gd" id="body"]
+[ext_resource type="Resource" path="res://game/player/body/player_body_stats.tres" id="body_stats"]
 [ext_resource type="Resource" path="res://game/player/player_stats.tres" id="stats"]
 [ext_resource type="PackedScene" path="res://game/ui/hud/hud.tscn" id="hud"]
 [ext_resource type="Script" path="res://game/player/components/vitals.gd" id="vitals"]
@@ -19,19 +21,6 @@
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 resource_local_to_scene = true
-radius = 0.35
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b2mth"]
-albedo_color = Color(0.1, 0.1, 0.1, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_8soms"]
-size = Vector3(0.4, 0.12, 0.15)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a4w0n"]
-albedo_color = Color(0.35, 0.45, 0.55, 1)
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_5fytw"]
 radius = 0.35
 height = 1.8
 
@@ -84,17 +73,11 @@ script = ExtResource("salt_placer")
 
 [node name="Sack" parent="Head/Camera3D/SaltPlacer" instance=ExtResource("salt_model")]
 
-[node name="Visor" type="MeshInstance3D" parent="Head" unique_id=1027923219]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
-material_override = SubResource("StandardMaterial3D_b2mth")
-mesh = SubResource("BoxMesh_8soms")
-
 [node name="Hud" parent="." instance=ExtResource("hud")]
 
-[node name="Body" type="MeshInstance3D" parent="." unique_id=1048831342]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-material_override = SubResource("StandardMaterial3D_a4w0n")
-mesh = SubResource("CapsuleMesh_5fytw")
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("body")
+stats = ExtResource("body_stats")
 
 [node name="NetworkSync" type="MultiplayerSynchronizer" parent="."]
 script = ExtResource("3_netsync")

@@ -151,6 +151,8 @@ func _run_client() -> void:
 	Input.action_release(&"move_back")
 	var crawled: float = me.global_position.distance_to(start)
 	_check("лежачий ползёт", crawled > 0.2 and crawled < 0.6, true)
+	await _until("видно, как напарник поднимает", func() -> bool:
+		return (host.get_node(^"Body") as PlayerBody).get_role() == PlayerBody.REVIVE)
 	await _until("напарник поднял", func() -> bool: return not me.vitals.is_downed)
 	_check("встал с 30 здоровья", [me.vitals.health, me.vitals.revived_by], [30, 1])
 

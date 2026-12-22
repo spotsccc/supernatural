@@ -58,6 +58,7 @@ var inventory: Inventory
 var _model: WeaponModel
 var _shown_slot: int = -1
 var _is_remote: bool = false
+var _hold_shift: Vector3 = Vector3.ZERO
 var _clock: float = 0.0
 ## Когда можно стрелять снова, для каждого оружия отдельно: сменой рук паузу не обойти.
 var _ready_at: Dictionary[DamageInfo.Source, float] = {}
@@ -246,6 +247,17 @@ func _stop_actions() -> void:
 	if _is_sawing:
 		_set_sawing(false)
 	_barrel_smoke.emitting = false
+
+
+## Модель в руках. К её рукам тело игрока подводит свои.
+func get_model() -> WeaponModel:
+	return _model
+
+
+## Чужое оружие тело опускает от глаз к своим рукам. shift — от места, где его держат от первого лица.
+func set_hold_shift(shift: Vector3) -> void:
+	_rest_position += shift - _hold_shift
+	_hold_shift = shift
 
 
 ## Чужое оружие: включаем обычную глубину, иначе оно просвечивает сквозь стены.
