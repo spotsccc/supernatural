@@ -1,14 +1,11 @@
 [gd_scene format=3 uid="uid://cvqgtlb77d55c"]
 
 [ext_resource type="Script" uid="uid://dr5irctn744nx" path="res://game/enemies/zombie/zombie_body.gd" id="body"]
-
 [ext_resource type="Script" uid="uid://bl2x28qlai5xa" path="res://game/enemies/zombie/hitbox.gd" id="hitbox"]
-
 [ext_resource type="PackedScene" uid="uid://ecw0xorvws4p" path="res://game/enemies/zombie/zombie.glb" id="model"]
-
 [ext_resource type="Script" uid="uid://c7m3kfi2psdrn" path="res://game/network/network_transform_sync.gd" id="netsync"]
-
 [ext_resource type="Script" uid="uid://hpf5kra7hkim" path="res://game/enemies/zombie/zombie.gd" id="script"]
+[ext_resource type="Resource" path="res://game/enemies/zombie/zombie_stats.tres" id="stats"]
 
 [sub_resource type="BoxShape3D" id="hb_Head"]
 size = Vector3(0.2633, 0.2967, 0.2975)
@@ -77,14 +74,18 @@ height = 1.7
 properties/0/path = NodePath(".:health")
 properties/0/spawn = true
 properties/0/replication_mode = 2
-properties/1/path = NodePath(".:walk_index")
+properties/1/path = NodePath(".:state")
 properties/1/spawn = true
 properties/1/replication_mode = 2
+properties/2/path = NodePath(".:walk_index")
+properties/2/spawn = true
+properties/2/replication_mode = 2
 
 [node name="Zombie" type="AnimatableBody3D" unique_id=1630208828]
 collision_layer = 8
 sync_to_physics = false
 script = ExtResource("script")
+stats = ExtResource("stats")
 
 [node name="Model" parent="." unique_id=845055457 instance=ExtResource("model")]
 
@@ -308,6 +309,7 @@ shape = SubResource("body_shape")
 [node name="HealthLabel" type="Label3D" parent="." unique_id=698552168]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
 billboard = 1
+visible = false
 text = "100 / 100"
 font_size = 48
 

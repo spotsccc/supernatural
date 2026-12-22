@@ -22,7 +22,8 @@ func _get_prompt(_player: Node3D) -> String:
 ## Патроны и бинты, которые не поместились, остаются лежать.
 func _interact(player: Node3D) -> void:
 	var inventory: Inventory = player.get_node_or_null(^"Inventory") as Inventory
-	if inventory == null:
+	# Двое могли взять предмет в одном кадре: он уже отдан первому, но ещё не удалён.
+	if inventory == null or is_queued_for_deletion():
 		return
 	var slot: ItemData.Slot = Items.get_data(stack.id).slot
 	if slot != ItemData.Slot.POCKET:

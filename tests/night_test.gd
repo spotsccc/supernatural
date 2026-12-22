@@ -7,6 +7,7 @@ extends Node3D
 const CHURCH: PackedScene = preload("res://game/night/test/test_church.tscn")
 const STATS: NightStats = preload("res://game/night/night_stats.tres")
 const ZOMBIE: PackedScene = preload("res://game/night/stub/stub_zombie.tscn")
+const GHOUL: PackedScene = preload("res://game/night/stub/stub_ghoul.tscn")
 const STEP: float = 0.05
 const TIMEOUT: float = 60.0
 const INSIDE: Vector3 = Vector3(0.0, 0.1, 5.0)
@@ -20,6 +21,10 @@ var _max_alive: int = 0
 
 
 func _ready() -> void:
+	# Здесь проверяем правила ночи, а не бой: настоящие враги убили бы неподвижного игрока.
+	var stats: NightStats = STATS  # свойства константы менять нельзя, а ресурс один и тот же
+	stats.zombie_scene = ZOMBIE
+	stats.ghoul_scene = GHOUL
 	get_tree().create_timer(TIMEOUT).timeout.connect(func() -> void:
 		printerr("НЕ СОШЛОСЬ: тест не уложился в %d с" % TIMEOUT)
 		get_tree().quit(1))
