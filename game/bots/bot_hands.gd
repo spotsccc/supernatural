@@ -37,6 +37,9 @@ class Attempt:
 ## Патроны берегут для другого врага: этого бьём врукопашную.
 var is_gun_saved: bool = false
 
+## Целится из ружья в голову, а не в грудь. Боты так не умеют, это для опытного игрока в прогонах.
+var is_aiming_at_head: bool = false
+
 var _player: Player
 var _senses: BotSenses
 var _stats: BotStats
@@ -100,7 +103,7 @@ func is_shooting_mode() -> bool:
 
 ## Куда смотреть, с человеческой ошибкой: она понемногу плавает.
 func get_aim(enemy: Enemy, delta: float) -> Vector3:
-	var point: Vector3 = BotSenses.get_aim_point(enemy)
+	var point: Vector3 = _get_target_point(enemy)
 	if not is_shooting_mode():
 		return point
 	_drift_left -= delta
@@ -233,11 +236,16 @@ func _get_gun_range(gun: WeaponStats) -> float:
 	return gun.half_damage_distance if gun.half_damage_distance > 0.0 else gun.max_range
 
 
+func _get_target_point(enemy: Enemy) -> Vector3:
+	return BotSenses.get_head_point(enemy) if is_aiming_at_head and is_shooting_mode() \
+		else BotSenses.get_aim_point(enemy)
+
+
 func _is_aimed_at(enemy: Enemy) -> bool:
 	if _weapon.stats == null:
 		return false
 	var eyes: Transform3D = _player.get_eyes()
-	var offset: Vector3 = BotSenses.get_aim_point(enemy) - eyes.origin
+	var offset: Vector3 = _get_target_point(enemy) - eyes.origin
 	var angle: float = rad_to_deg(offset.angle_to(-eyes.basis.z))
 	if is_shooting_mode():
 		return angle <= _stats.aim_error + rad_to_deg(atan2(AIM_TOLERANCE, offset.length()))

@@ -40,7 +40,7 @@ def row(r):
     out = r["out_of_ammo"]
     zombies = [w for w in r["walkers"] if w[0] == "zombie"]
     end = {"VICTORY": "победа", "DEFEAT": f"поражение ({r.get('reason', '')})"}.get(r["outcome"], r["outcome"])
-    return (f"| {r['seed']} | {'банши' if r['enemy'] == 'GHOST' else 'голем'} | {end} | {r.get('night_time', 0):.0f} "
+    return (f"| {r['seed']} | {'банши' if r['enemy'] == 'GHOST' else 'голем'} | {end} | {r.get('night_time', 0):.0f} | {r['day_length'] / 60:.1f} | {(r['day_length'] + r['night_time']) / 60:.1f} "
             f"| {r.get('houses', 0)} | {shots('day_shots')} | {ammo} | {shots('night_shots')} "
             f"| {'хватило' if out < 0 else f'{out:.0f}'} | {r['day_kills']} | {r['night_kills']} "
             f"| {'да' if r['strong_killed'] else 'нет'} | {len(r['downs'])}/{r['revives']}/{len(r['deaths'])} "
@@ -48,8 +48,8 @@ def row(r):
             f"| {len(zombies)} |")
 
 
-HEAD = ("| Зерно | Враг | Исход | Секунда ночи | Домов | Выстрелы днём | Патроны к ночи | Выстрелы ночью | Кончились, с "
-        "| Убито днём | Убито ночью | Сильный убит | Упали/подняли/умерли | Свечи по волнам | Зомби ночью |\n" + "|---" * 15 + "|")
+HEAD = ("| Зерно | Враг | Исход | Секунда ночи | День, мин | Всего, мин | Домов | Выстрелы днём | Патроны к ночи | Выстрелы ночью | Кончились, с "
+        "| Убито днём | Убито ночью | Сильный убит | Упали/подняли/умерли | Свечи по волнам | Зомби ночью |\n" + "|---" * 17 + "|")
 
 
 def walks(reports):

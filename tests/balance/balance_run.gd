@@ -272,6 +272,9 @@ func _print_state() -> void:
 	var parts: PackedStringArray = []
 	for line: String in _describe_team():
 		parts.append(line)
+	for node: Node in get_tree().get_nodes_in_group(BotBrain.GROUP):
+		var brain: BotBrain = node as BotBrain
+		parts.append("%s %s %s" % [brain._player.name, BotBrain.Job.keys()[brain.job], brain._player.global_position.snappedf(0.1)])
 	var target: String = "-" if not is_instance_valid(_leader._aim_target) else String(_leader._aim_target.name)
 	print("%d с, %s, ночь %d, свечи %d, врагов %d | %s %s %s %s дом %s, прошли %d | %s" % [
 		_time, RunState.Phase.keys()[RunState.phase], RunState.night_time, _altar.get_lit_count(),
