@@ -11,7 +11,14 @@ const HIDE_STEP: float = 0.7
 ## Полширины тела: за углом должен скрыться весь враг, а не только его середина.
 const HIDE_MARGIN: float = 0.45
 const HIDE_CHECK_TIME: float = 1.0
+const INTERRUPT_PAUSE: float = 0.3
 const EYE_HEIGHT: float = 1.5
+## На бегу ближе этого к жертве не подходит, иначе влезет ей в камеру, м.
+const LUNGE_STOP: float = 1.3
+## Цель дальше этой доли досягаемости бьём на бегу: стоя можно промахнуться, если она шагнёт назад.
+const LUNGE_SHARE: float = 0.9
+## Столько секунд после удара на бегу его ещё несёт вперёд.
+const LUNGE_SLIDE: float = 0.2
 
 var target: Node3D
 var _enemy: WalkingEnemy
@@ -24,6 +31,8 @@ var _cooldown: float = 0.0
 ## Время с начала замаха. Отрицательное — не бьём.
 var _swing_time: float = -1.0
 var _has_struck: bool = false
+## Бьёт, не переставая бежать.
+var _is_lunging: bool = false
 
 var _outside_time: float = 0.0
 var _is_hiding: bool = false
@@ -72,7 +81,9 @@ func tick(delta: float) -> void:
 		_mover.spread(delta)
 		_mover.face(target.global_position - _enemy.global_position, delta)
 		if _cooldown <= 0.0:
-			_start_swing()
+			_start_swing(_can_lunge() and _is_far())
+	elif _cooldown <= 0.0 and _can_lunge() and _is_within(target, _enemy.stats.attack_lead_range):
+		_start_swing(true)
 	else:
 		_mover.move_to(_goal, _stop_distance, delta)
 
@@ -98,8 +109,12 @@ static func is_active(player: Node3D) -> bool:
 
 ## Достаёт ли удар. Стоящего на улице днём бьём только у самой двери.
 func can_reach(player: Node3D) -> bool:
+	return _is_within(player, _enemy.stats.attack_range)
+
+
+func _is_within(player: Node3D, reach: float) -> bool:
 	var offset: Vector3 = player.global_position - _enemy.global_position
-	if absf(offset.y) > 1.5 or Vector2(offset.x, offset.z).length() > _enemy.stats.attack_range:
+	if absf(offset.y) > 1.5 or Vector2(offset.x, offset.z).length() > reach:
 		return false
 	var home: House = _enemy.get_home()
 	if home != null and not _enemy.is_night_hunter and not home.contains(_body_of(player)):
@@ -110,27 +125,75 @@ func can_reach(player: Node3D) -> bool:
 
 # --- Удар ---
 
-func _start_swing() -> void:
+func _start_swing(is_lunging: bool) -> void:
 	_cooldown = _enemy.stats.attack_interval
 	_swing_time = 0.0
 	_has_struck = false
-	_enemy.show_attack()
+	_is_lunging = is_lunging
+	_enemy.show_attack(is_lunging)
 
 
-## Урон проходит в конце замаха и только если цель всё ещё рядом: от удара можно отскочить.
+## Бить на бегу умеет не каждый. Выглянувшего на улицу днём бьём по-старому, с порога.
+func _can_lunge() -> bool:
+	if _enemy.stats.attack_move_speed <= 0.0 or not is_active(target):
+		return false
+	var home: House = _enemy.get_home()
+	return home == null or _enemy.is_night_hunter or home.contains(_body_of(target))
+
+
+func _is_far() -> bool:
+	return _distance_flat(target.global_position) > _enemy.stats.attack_range * LUNGE_SHARE
+
+
+## Бежит за целью весь замах. В последний миг уже не сворачивает, а летит, куда смотрит.
+func _lunge(is_committed: bool, delta: float) -> void:
+	var stats: EnemyStats = _enemy.stats
+	var offset: Vector3 = target.global_position - _enemy.global_position
+	if not _is_lunging:
+		# Замахнулся стоя, а цель пятится: срывается за ней, не прерывая удара.
+		if is_committed or not _is_far() or not _can_lunge():
+			return
+		_is_lunging = true
+		_enemy.show_attack(true, _swing_time)
+	if _distance_flat(target.global_position) > LUNGE_STOP:
+		_mover.advance(_enemy.global_basis.z if is_committed else offset, stats.attack_move_speed, delta)
+
+
+## Урон проходит в конце замаха и только если цель всё ещё рядом и перед врагом: от удара можно уйти.
 func _swing(delta: float) -> void:
 	_swing_time += delta
 	if is_active(target) and not _has_struck:
-		_mover.face(target.global_position - _enemy.global_position, delta)
+		var is_committed: bool = _swing_time > _enemy.stats.attack_windup - _enemy.stats.attack_commit
+		if not is_committed:
+			_mover.face(target.global_position - _enemy.global_position, delta)
+		_lunge(is_committed, delta)
 	if _swing_time >= _enemy.stats.attack_windup and not _has_struck:
 		_has_struck = true
 		_enemy.strike(target)
+	elif _has_struck and _is_lunging and is_active(target) and _distance_flat(target.global_position) > LUNGE_STOP:
+		var slide: float = 1.0 - (_swing_time - _enemy.stats.attack_windup) / LUNGE_SLIDE
+		if slide > 0.0:
+			_mover.advance(_enemy.global_basis.z, _enemy.stats.attack_move_speed * slide, delta)
 	if _swing_time >= _enemy.stats.attack_time:
 		_swing_time = -1.0
 
 
+## Замах сорвали. Следующий начнёт не сразу, иначе ответить на толчок было бы нечем.
+func interrupt() -> void:
+	_swing_time = -1.0
+	_cooldown = INTERRUPT_PAUSE
+
+
 func is_swinging() -> bool:
 	return _swing_time >= 0.0
+
+
+## Стоит ли цель перед врагом. Кто вплотную, тот всегда перед ним.
+func is_facing(player: Node3D) -> bool:
+	var offset: Vector3 = player.global_position - _enemy.global_position
+	offset.y = 0.0
+	return offset.length() < 0.5 \
+		or rad_to_deg(_enemy.global_basis.z.angle_to(offset)) <= _enemy.stats.attack_half_angle
 
 
 ## Замахнулся, но ещё не ударил: самое время отскочить.

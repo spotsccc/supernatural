@@ -58,7 +58,7 @@ func _create_animator(player: AnimationPlayer, skeleton: Skeleton3D) -> EnemyAni
 	animator.move_speed = ZombieMoves.HUNT_SPEED
 	animator.use(&"attack", &"attack_hook")
 	# В модели он спит лёжа и встаёт две секунды. Нам нужно, чтобы стоял и бросался сразу.
-	for role: StringName in [&"sleep", &"alert", &"wake", &"leap"]:
+	for role: StringName in [&"sleep", &"alert", &"wake", &"leap", &"lunge"]:
 		animator.use(role, StringName("%s/%s" % [EnemyAnimator.BUILT, role]))
 	animator.add_built(&"zombie", ZombieMoves.build.bind(player, skeleton))
 	return animator

@@ -14,7 +14,7 @@ var _punch_tween: Tween
 @onready var _rests: Array[Vector3] = [_hands[0].position, _hands[1].position]
 
 
-func play_swing(stats: WeaponStats) -> void:
+func play_swing(stats: WeaponStats, _index: int) -> void:
 	if _punch_tween != null:
 		_punch_tween.kill()
 	for i: int in _hands.size():

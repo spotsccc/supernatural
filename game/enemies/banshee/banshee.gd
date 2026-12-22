@@ -60,6 +60,11 @@ func release() -> void:
 		mode = Mode.DRIFT
 
 
+## Руками не сдвинуть.
+func shove(_direction: Vector3, _speed: float, _stun: float) -> void:
+	pass
+
+
 func _filter_damage(info: DamageInfo) -> int:
 	var is_hurt: bool = is_trapped() or (info.is_blessed and info.is_firearm())
 	return info.get_total() if is_hurt else 0

@@ -14,6 +14,7 @@ const POSES: int = 12  # в стольких позах походки пров�
 class Target extends Enemy:
 	var knockback: float = 0.0
 	var last: DamageInfo
+	var shoves: int = 0
 
 	func _init(group: Hitbox.Group, max_health: int, size: Vector3 = Vector3.ONE * 0.4) -> void:
 		stats = EnemyStats.new()
@@ -30,6 +31,9 @@ class Target extends Enemy:
 		hitbox.add_child(shape)
 		bone.add_child(hitbox)
 		add_child(bone)
+
+	func shove(_direction: Vector3, _speed: float, _stun: float) -> void:
+		shoves += 1
 
 	func _on_damaged(info: DamageInfo, _damage: int) -> void:
 		last = info
@@ -62,6 +66,8 @@ func _ready() -> void:
 		await _test_magazine()
 		await _test_switching()
 		await _test_melee()
+		await _test_swings()
+		await _test_shove()
 		await _test_chainsaw()
 		await _test_host_checks()
 	print("Проверка оружия: ", "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
@@ -235,6 +241,84 @@ func _test_melee() -> void:
 	_weapon.release_trigger()
 
 
+## Взмахи идут по очереди, третий отбрасывает сильнее. Урон у всех один. После паузы счёт сначала.
+func _test_swings() -> void:
+	await _wait(5.2)
+	_hold(&"axe")
+	var target: Target = _add_target(Hitbox.Group.CHEST, 1000, 1.3)
+	var knocks: Array[float] = []
+	var damages: Array[int] = []
+	for i: int in 5:
+		var before: int = target.health
+		await _use_once()
+		knocks.append(target.last.knockback)
+		damages.append(before - target.health)
+	_check("третий взмах отбрасывает сильнее", knocks, [1.5, 1.5, 3.0, 1.5, 1.5] as Array[float])
+	_check("урон у всех взмахов один", damages, [34, 34, 34, 34, 34] as Array[int])
+	target.free()
+	await _wait(5.2)
+	# Долгий бой на своих силах: ждём их перед каждым ударом, а счёт взмахов не сбивается.
+	_player.vitals.stamina = 100.0
+	var order: Array[int] = []
+	while order.size() < 7:
+		await get_tree().process_frame
+		if _weapon.is_ready() and _weapon.try_fire(_weapon.get_parent(), null):
+			order.append(_weapon.get("_swing_index"))
+			_weapon.release_trigger()
+	_check("взмахи чередуются и у уставшего", order, [0, 1, 2, 0, 1, 2, 0] as Array[int])
+	await _wait(6.5)
+	_player.vitals.stamina = 100.0
+	_weapon.try_fire(_weapon.get_parent(), null)
+	_weapon.release_trigger()
+	_check("после паузы снова первый", _weapon.get("_swing_index"), 0)
+	await _wait(1.3)
+
+
+## Толчок не тратит силы, но больше трёх подряд не выйдет. Сквозь стену и за спину не достаёт.
+func _test_shove() -> void:
+	_hold(&"axe")
+	while not _weapon.is_ready():
+		await get_tree().process_frame
+	var ahead: Target = _add_target(Hitbox.Group.CHEST, 100, 1.4)
+	var behind: Target = _add_target(Hitbox.Group.CHEST, 100, -1.4)
+	var far: Target = _add_target(Hitbox.Group.CHEST, 100, 2.4)
+	for target: Target in [ahead, behind, far]:
+		target.position.y = 0.0  # толчок смотрит, где враг стоит, а не где его хитбокс
+	await _wait(0.1)
+	_player.vitals.stamina = 100.0
+	var done: Array[bool] = []
+	for i: int in 4:
+		done.append(_player.shover.shove())
+		if i == 0:
+			_check("пока толкает, топором не взмахнуть", _weapon.try_fire(_weapon.get_parent(), null), false)
+			_weapon.release_trigger()
+			_check("и второй раз сразу не толкнуть", _player.shover.shove(), false)
+		await _wait(0.62)
+	_check("толчков подряд три", done, [true, true, true, false] as Array[bool])
+	_check("задело только того, кто впереди и рядом", [ahead.shoves, behind.shoves, far.shoves], [3, 0, 0])
+	_check("толчок не ранит и не тратит силы", [ahead.health, _player.vitals.stamina], [100, 100.0])
+	await _wait(1.0)
+	var wall := _add_wall(-0.8)
+	await _wait(0.1)
+	_check("отдохнул и снова толкает", _player.shover.shove(), true)
+	_check("сквозь стену не толкнуть", ahead.shoves, 3)
+	for node: Node in [wall, ahead, behind, far]:
+		node.free()
+	await _wait(0.5)
+
+
+func _add_wall(z: float) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4.0, 4.0, 0.2)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(0.0, 1.5, z)
+	add_child(wall)
+	return wall
+
+
 func _test_chainsaw() -> void:
 	for case: Array in [[100, 1.0], [50, 0.5]]:
 		_hold(&"chainsaw", 0, 6.0)
@@ -292,14 +376,7 @@ func _test_host_checks() -> void:
 	host.send_strike(&"", [[path, point]])
 	_check("кулаком за 6 м не достать", target.health, 950)
 
-	var wall := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(4.0, 4.0, 0.2)
-	shape.shape = box
-	wall.add_child(shape)
-	wall.position = Vector3(0.0, 1.5, -3.0)
-	add_child(wall)
+	var wall: StaticBody3D = _add_wall(-3.0)
 	await _wait(0.4)
 	host.send_shot(&"revolver", [[path, point]])
 	_check("сквозь стену нельзя", target.health, 950)

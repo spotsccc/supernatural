@@ -57,6 +57,13 @@ func move_to(goal: Vector3, stop_distance: float, delta: float) -> bool:
 	return false
 
 
+## Шаг прямо на жертву во время замаха: путь искать поздно, она уже рядом и на виду.
+func advance(direction: Vector3, speed: float, delta: float) -> void:
+	var step: Vector3 = (_flat(direction).normalized() + _push_from_neighbors()).limit_length(1.0)
+	shift(step * speed * delta, delta)
+	_repath_left = 0.0  # старый путь начинается там, откуда враг уже убежал
+
+
 ## Пока враг стоит и бьёт, соседи всё равно расходятся, а не дерутся из одной точки.
 func spread(delta: float) -> void:
 	var push: Vector3 = _push_from_neighbors()

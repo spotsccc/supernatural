@@ -41,7 +41,7 @@ func _ready() -> void:
 	for test: Callable in [
 		_test_quiet_kill, _test_chain, _test_look_around, _test_perch, _test_merge_and_calm, _test_loud_shot, _test_hunt_and_attack, _test_threshold,
 		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death, _test_death_before_health,
-		_test_instant_rush, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
+		_test_instant_rush, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice, _test_shove, _test_lunge, _test_dodge,
 	]:
 		await _start()
 		await test.call()
@@ -393,6 +393,79 @@ func _test_death_before_health() -> void:
 
 
 # --- Помощники ---
+
+## Толчок срывает замах и отбрасывает, но не ранит. Спящего будит, голема не берёт.
+func _test_shove() -> void:
+	var enemy: WalkingEnemy = _zombie(Vector3(-3, 0, -1))
+	var player: FakePlayer = _player(Vector3(-3, 0, 0.5))
+	enemy.state = S.HUNTING
+	var hunter: EnemyHunter = enemy.get("_hunter")
+	for i: int in 300:
+		await get_tree().physics_frame
+		if hunter.is_winding_up():
+			break
+	_check("замахнулся", hunter.is_winding_up(), true)
+	player.hits = 0
+	var start: Vector3 = enemy.global_position
+	enemy.shove(Vector3.FORWARD, 9.0, 0.9)
+	await _wait(0.8)
+	_check("толчок сорвал удар", player.hits, 0)
+	_check_near("отлетел на метр", _flat(start, enemy.global_position), 1.1, 0.3)
+	_check("толчок не ранит", enemy.health, enemy.stats.max_health)
+	await _wait(2.0)
+	_check("опомнился и снова бьёт", player.hits > 0, true)
+	player.queue_free()
+	var sleeper: WalkingEnemy = _zombie(Vector3(3.5, 0, -3))
+	sleeper.shove(Vector3.FORWARD, 9.0, 0.9)
+	await _wait(0.1)
+	_check("спящего толчок будит", sleeper.state != S.SLEEPING, true)
+
+
+## Отступать спиной больше не спасает: зомби бьёт, не прекращая бежать.
+func _test_lunge() -> void:
+	var enemy: WalkingEnemy = _arena.spawn(EnemyArena.ZOMBIE, Vector3(-13.0, 0, 7.0), S.HUNTING, PI / 2.0)
+	var player: FakePlayer = _player(Vector3(-11.2, 0, 7.0))
+	var hunter: EnemyHunter = enemy.get("_hunter")
+	var swings: int = 0
+	var was_swinging: bool = false
+	while player.global_position.x < 13.0:
+		await get_tree().physics_frame
+		player.global_position.x += 4.0 / Engine.physics_ticks_per_second
+		swings += int(hunter.is_swinging() and not was_swinging)
+		was_swinging = hunter.is_swinging()
+	await _wait(0.5)
+	_check("отступающего бьёт каждым замахом", [player.hits > 1, player.hits], [true, swings])
+
+
+## От удара на бегу уходят рывком вбок во второй половине замаха. Просто шагнуть вбок мало.
+func _test_dodge() -> void:
+	var hits: Dictionary[float, int] = {}
+	for start: float in [0.0, 0.2, 0.25, 0.3]:
+		hits[start] = await _sidestep(start, 2.0 / 0.22, 0.22)
+	_check("рывок в начале замаха рано, потом спасает", [hits[0.2], hits[0.25], hits[0.3]], [0, 0, 0])
+	_check("поспешил с рывком — догнал", hits[0.0], 1)
+	_check("шаг вбок не спасает", await _sidestep(0.1, 4.0, 0.4), 1)
+
+
+## Зомби бежит на игрока, тот через start секунд после начала замаха уходит вбок. Сколько раз попало.
+func _sidestep(start: float, speed: float, time: float) -> int:
+	var enemy: WalkingEnemy = _arena.spawn(EnemyArena.ZOMBIE, Vector3(-8.0, 0, 9.0), S.HUNTING, PI / 2.0)
+	var player: FakePlayer = _player(Vector3(-3.0, 0, 9.0))
+	var hunter: EnemyHunter = enemy.get("_hunter")
+	while not hunter.is_winding_up():
+		await get_tree().physics_frame
+	var passed: float = 0.0
+	while passed < 0.7:
+		var step: float = 1.0 / Engine.physics_ticks_per_second
+		if passed >= start and passed < start + time:
+			player.global_position.z += speed * step
+		passed += step
+		await get_tree().physics_frame
+	var hits: int = player.hits
+	enemy.free()
+	player.free()
+	return hits
+
 
 ## Враг, который умирает от одного попадания и всегда выбирает готовую смерть, если она подходит.
 func _mortal(scene: PackedScene, at: Vector3, state: Enemy.State, share: float = 1.0) -> WalkingEnemy:

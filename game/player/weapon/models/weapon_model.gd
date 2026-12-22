@@ -54,7 +54,8 @@ func play_dry_click() -> void:
 	pass
 
 
-func play_swing(_stats: WeaponStats) -> void:
+## index — какой по счёту взмах подряд, с нуля.
+func play_swing(_stats: WeaponStats, _index: int) -> void:
 	pass
 
 

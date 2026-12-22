@@ -26,6 +26,8 @@ var move_input: Vector2 = Vector2.ZERO
 var wants_sprint: bool = false
 var wants_crouch: bool = false
 var wants_jump: bool = false
+## Рывок: -1 влево, 1 вправо, 0 — не нужен.
+var wants_dodge: float = 0.0
 
 ## Персонажем с именем человека управляет код: прогоны баланса без людей. Клавиатура его не двигает.
 var is_driven: bool = false
@@ -44,6 +46,8 @@ var _step_distance: float = 0.0
 @onready var inventory: Inventory = $Inventory
 @onready var interactor: Interactor = $Interactor
 @onready var bandager: Bandager = $Bandager
+@onready var shover: Shover = $Shover
+@onready var dodger: Dodger = $Dodger
 @onready var dropper: ItemDropper = $ItemDropper
 @onready var pinger: Pinger = $Pinger
 @onready var spectator: Spectator = $Spectator
@@ -182,6 +186,12 @@ func _handle_action(event: InputEvent) -> void:
 		salt_placer.place()
 	elif event.is_action_pressed(&"shoot"):
 		_weapon.try_fire(_camera, self)
+	elif event.is_action_pressed(&"shove"):
+		# macOS превращает Ctrl+левую кнопку в правую, а Ctrl здесь — присесть: это обычный удар.
+		if OS.has_feature("macos") and event is InputEventMouseButton and event.ctrl_pressed:
+			_weapon.try_fire(_camera, self)
+		else:
+			shover.shove()
 	elif event.is_action_pressed(&"interact"):
 		interactor.press()
 	elif event.is_action_pressed(&"bandage"):
@@ -219,6 +229,17 @@ func _read_movement() -> void:
 	wants_sprint = Input.is_action_pressed(&"sprint")
 	wants_crouch = Input.is_action_pressed(&"crouch")
 	wants_jump = Input.is_action_just_pressed(&"jump")
+	wants_dodge = _read_dodge()
+
+
+## Вбок не бегают, поэтому та же кнопка бега вместе с шагом вбок означает рывок. Нужно свежее нажатие
+## одной из двух: кто бежал наискосок и отпустил «вперёд», рвануть не собирался.
+func _read_dodge() -> float:
+	var is_fresh: bool = Input.is_action_just_pressed(&"sprint") \
+		or Input.is_action_just_pressed(&"move_left") or Input.is_action_just_pressed(&"move_right")
+	if not is_fresh or not wants_sprint or Input.is_action_pressed(&"move_forward"):
+		return 0.0
+	return signf(Input.get_axis(&"move_left", &"move_right"))
 
 
 # ---------- Движение ----------
@@ -246,6 +267,13 @@ func _physics_process(delta: float) -> void:
 	var accel: float = stats.acceleration if is_on_floor() else stats.air_acceleration
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	horizontal = horizontal.move_toward(direction * _get_speed(), accel * delta)
+	if wants_dodge != 0.0 and dodger.start(wants_dodge):
+		_weapon.play_dodge(wants_dodge)
+		stepped.emit(NoiseEvent.Kind.RUN)
+		_make_noise(NoiseEvent.Kind.RUN)
+	wants_dodge = 0.0
+	if dodger.is_dodging():
+		horizontal = dodger.advance(delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	move_and_slide()
@@ -275,7 +303,7 @@ func _update_crouch() -> void:
 
 
 func _count_steps(delta: float) -> void:
-	if not is_on_floor() or is_crouching or vitals.is_downed:
+	if not is_on_floor() or is_crouching or vitals.is_downed or dodger.is_dodging():
 		_step_distance = 0.0
 		return
 	var moved: Vector3 = get_real_velocity() * delta

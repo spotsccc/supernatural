@@ -24,6 +24,15 @@ const WARM_UP_TIME: float = 0.4
 const WARM_UP_FRAMES: int = 10
 const HOLES_GROUP: StringName = &"bullet_holes"
 
+## Толчок: оружие резко уходит вперёд поперёк груди и возвращается.
+const SHOVE_TIME: float = 0.38
+const SHOVE_PEAK: float = 0.3  # доля времени до самой дальней точки
+const SHOVE_REACH: Vector3 = Vector3(-0.12, 0.05, -0.26)
+const SHOVE_TURN: Vector3 = Vector3(0.1, 0.25, 0.75)  # радианы
+## Куда клонит голову за взмахом: справа, слева, сверху. Градусы: x — вниз-вверх, z — набок.
+const SWING_LEAN: Array[Vector3] = [Vector3(0.0, 0.0, 0.9), Vector3(0.0, 0.0, -0.9), Vector3(-1.4, 0.0, 0.0)]
+const FINISHER_SHAKE: float = 0.3
+const SHOVE_SHAKE: float = 0.45
 ## Нажатие чуть раньше срока не теряется, а ждёт готовности столько секунд.
 const CLICK_BUFFER: float = 0.18
 const DRY_CLICK_PAUSE: float = 0.3
@@ -69,7 +78,10 @@ var _click_left: float = 0.0
 var _is_reload_wanted: bool = false
 ## Взмах уже начат, до удара осталось столько секунд. -1, если не замахиваемся.
 var _strike_left: float = -1.0
+var _combo: SwingCombo = SwingCombo.new()
+var _swing_index: int = 0
 var _is_sawing: bool = false
+var _shove_left: float = 0.0
 var _saw_tick_left: float = 0.0
 var _cut_left: float = 0.0
 ## Выстрелы, на которые хост ещё не ответил. Их уже нет в магазине, хотя хост об этом не знает.
@@ -139,7 +151,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player.is_local_human():
 		return
-	if event.is_action_released(&"shoot") or event.is_action_pressed(&"ui_cancel"):
+	# Правую отпускают и после Ctrl+левой на macOS, см. Player.
+	if event.is_action_released(&"shoot") or event.is_action_released(&"shove") or event.is_action_pressed(&"ui_cancel"):
 		release_trigger()
 	elif event.is_action_pressed(&"reload") and not event.is_echo():
 		start_reload()
@@ -289,6 +302,24 @@ func release_trigger() -> void:
 		_set_sawing(false)
 
 
+## Топор уже летит или пила режет: руки заняты.
+func can_shove() -> bool:
+	return _strike_left < 0.0 and not _is_sawing
+
+
+## Хозяин: рывок вбок наклоняет голову.
+func play_dodge(side: float) -> void:
+	_kick_camera.kick(Vector3(0.0, 0.0, deg_to_rad(-2.2) * side) * 27.0)
+
+
+## У всех: толчок руками вместе с тем, что в них есть. has_hit — кого-то задело.
+func play_shove(has_hit: bool) -> void:
+	_shove_left = SHOVE_TIME
+	_kick_camera.kick(Vector3(deg_to_rad(-1.6), 0.0, 0.0) * 27.0)
+	if has_hit:
+		_shake = minf(_shake + SHOVE_SHAKE, 1.0)
+
+
 func start_reload() -> void:
 	_is_reload_wanted = true
 
@@ -342,7 +373,7 @@ func _process_trigger(delta: float) -> void:
 
 
 func _use() -> bool:
-	if not is_ready() or not can_act():
+	if not is_ready() or not can_act() or _shove_left > 0.0:
 		return false
 	match stats.kind:
 		WeaponStats.Kind.GUN:
@@ -438,7 +469,8 @@ func _swing() -> bool:
 		return false
 	_set_ready_in(stats.fire_interval)
 	_strike_left = stats.strike_delay
-	_show_swing.rpc()
+	_swing_index = _combo.advance(stats, _clock)
+	_show_swing.rpc(_swing_index)
 	return true
 
 
@@ -529,10 +561,12 @@ func _show_dry_click() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _show_swing() -> void:
+func _show_swing(index: int) -> void:
 	if stats == null:
 		return
-	_model.play_swing(stats)
+	_model.play_swing(stats, index)
+	_swing_index = index
+	_kick_camera.kick(SWING_LEAN[index % SWING_LEAN.size()] * deg_to_rad(27.0))
 	_play_action(stats.swing_sounds)
 
 
@@ -542,6 +576,8 @@ func _show_strike(mark: Array) -> void:
 		return
 	_model.play_strike()
 	_kick_springs()
+	if SwingCombo.is_finisher(stats, _swing_index):
+		_shake = minf(_shake + FINISHER_SHAKE, 1.0)
 	if _show_mark(mark, false):
 		_play_action(stats.strike_sounds)
 	else:
@@ -719,8 +755,10 @@ func _kick_springs() -> void:
 func _process_juicy(delta: float) -> void:
 	_kick_position.step(delta)
 	_kick_rotation.step(delta)
-	position = _rest_position + _kick_position.value
-	rotation = _rest_rotation + _kick_rotation.value
+	_shove_left = maxf(_shove_left - delta, 0.0)
+	var shove: float = _get_shove_share()
+	position = _rest_position + _kick_position.value + SHOVE_REACH * shove
+	rotation = _rest_rotation + _kick_rotation.value + SHOVE_TURN * shove
 	if stats != null:
 		_spread = maxf(_spread - stats.spread_recovery * delta, 0.0)
 
@@ -734,6 +772,14 @@ func _process_juicy(delta: float) -> void:
 	_camera.rotation.z += deg_to_rad(SHAKE_ROLL) * power * randf_range(-1.0, 1.0)
 	_camera.h_offset = SHAKE_OFFSET * power * randf_range(-1.0, 1.0)
 	_camera.v_offset = SHAKE_OFFSET * power * randf_range(-1.0, 1.0)
+
+
+## Насколько руки сейчас вытянуты, от 0 до 1: вперёд рывком, назад плавно.
+func _get_shove_share() -> float:
+	var time: float = 1.0 - _shove_left / SHOVE_TIME
+	if time < SHOVE_PEAK:
+		return ease(time / SHOVE_PEAK, 0.4)
+	return 1.0 - smoothstep(SHOVE_PEAK, 1.0, time)
 
 
 ## При смене этапа ставим оружие и камеру ровно, чтобы кадры «до» и «после» совпадали.

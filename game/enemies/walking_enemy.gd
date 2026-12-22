@@ -20,6 +20,7 @@ const RAGDOLL_KNOCK: float = 4.0
 const DEATH_ROOM: float = 1.6
 ## Сколько ждать от хоста, как именно враг умер. Не дождались — тело просто оседает.
 const DEATH_WAIT: float = 0.25
+const SHOVE_FLINCH: float = 1.5
 const FAST_RUN: float = 3.0  # м/с
 const ALTAR_GROUP: StringName = &"altar"
 const ALTAR_DISTANCE: float = 2.2
@@ -41,6 +42,7 @@ var _hunter: EnemyHunter
 var _animator: EnemyAnimator
 var _voice: EnemyVoice
 var _stagger_left: float = 0.0
+var _reel_left: float = 0.0  # пятится от толчка: не идёт и не бьёт
 var _rise_left: float = 0.0  # ночью просыпается, с места не сходит
 var _saw_reaction_left: float = 0.0
 var _knock_velocity: Vector3 = Vector3.ZERO
@@ -85,7 +87,7 @@ func _physics_process(delta: float) -> void:
 		_mover.leap(delta)
 		return
 	_apply_knock(delta)
-	if _stagger_left > 0.0:
+	if _stagger_left > 0.0 or _reel_left > 0.0:
 		return  # запинка от попадания: не идёт, только отшатывается
 	_rise_left -= delta
 	if state != State.HUNTING or _rise_left > 0.0:
@@ -104,6 +106,7 @@ func _process(delta: float) -> void:
 	if not is_alive() or _is_fallen:
 		return
 	_feel_torch(delta)
+	_reel_left = maxf(_reel_left - delta, 0.0)
 	_animator.is_snuffing = state == State.HUNTING and _is_at_altar()
 	_animator.tick(delta, global_position)
 	if _stagger_left > 0.0:
@@ -134,9 +137,9 @@ func disturb() -> void:
 	_hearing.disturb()
 
 
-## Хост: показать всем удар.
-func show_attack() -> void:
-	_show_attack.rpc()
+## Хост: показать всем удар. since — сколько секунд замах уже идёт, если враг сорвался в бег посреди него.
+func show_attack(is_running: bool = false, since: float = 0.0) -> void:
+	_show_attack.rpc(is_running, since)
 
 
 ## Карта, по которой враг ищет путь. У огромного голема своя, без узких проходов.
@@ -146,7 +149,7 @@ func get_navigation_map() -> RID:
 
 ## Хост: замах закончился. target — на кого замахивались, он мог уже отойти.
 func strike(target: Node3D) -> void:
-	if EnemyHunter.is_active(target) and _hunter.can_reach(target):
+	if EnemyHunter.is_active(target) and _hunter.can_reach(target) and _hunter.is_facing(target):
 		_hunter.hit(target)
 
 
@@ -163,6 +166,15 @@ func cast_to_world(from: Vector3, to: Vector3) -> Dictionary:
 
 func is_wall_between(from: Vector3, to: Vector3) -> bool:
 	return not cast_to_world(from, to).is_empty()
+
+
+## Толчок срывает замах и будит спящего. Прыжок со шкафа в воздухе не остановить.
+func shove(direction: Vector3, speed: float, stun: float) -> void:
+	if not multiplayer.is_server() or not is_alive() or _mover.is_leaping():
+		return
+	_hearing.wake()
+	_hunter.interrupt()
+	_show_shoved.rpc(global_basis.inverse() * direction, speed, stun)
 
 
 ## Старый вход для сцен съёмки и прежнего оружия. Новый код зовёт apply_damage.
@@ -280,9 +292,14 @@ func _play_wound(point: Vector3, direction: Vector3, hitbox: Hitbox, strength: f
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
-func _show_attack() -> void:
-	if is_alive():
+func _show_attack(is_running: bool, since: float) -> void:
+	if not is_alive():
+		return
+	if is_running:
+		_animator.play_lunge(since)
+	else:
 		_animator.play_attack()
+	if since == 0.0:
 		_voice.play_attack()
 		_on_attack_shown()
 
@@ -291,6 +308,18 @@ func _show_attack() -> void:
 func _show_leap() -> void:
 	if is_alive():
 		_animator.play_leap(EnemyMover.LEAP_TIME)
+
+
+@rpc("authority", "call_local", "reliable")
+func _show_shoved(local_direction: Vector3, speed: float, stun: float) -> void:
+	if not is_alive() or _is_fallen:
+		return
+	var direction: Vector3 = (global_basis * local_direction).normalized()
+	_reel_left = stun
+	_stagger_left = 0.0
+	_knock_velocity = direction * speed
+	_body.flinch(_body.chest_position(), direction, SHOVE_FLINCH)
+	_animator.play_reel(stun)
 
 
 ## У всех: замах начался.
@@ -353,6 +382,8 @@ func _set_state(value: State) -> void:
 		_voice.on_state(previous, value)
 		return
 	_animator.show_state(previous, value)
+	if _reel_left > 0.0:
+		_animator.play_reel(_reel_left)
 	_voice.on_state(previous, value)
 	_was_asleep = previous != State.HUNTING
 	if value == State.HUNTING:

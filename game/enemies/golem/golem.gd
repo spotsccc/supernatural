@@ -93,6 +93,11 @@ func absorbs(source: DamageInfo.Source) -> bool:
 	return source in [DamageInfo.Source.REVOLVER, DamageInfo.Source.SHOTGUN]
 
 
+## Руками не сдвинуть.
+func shove(_direction: Vector3, _speed: float, _stun: float) -> void:
+	pass
+
+
 func _filter_damage(info: DamageInfo) -> int:
 	if info.is_melee():
 		return info.get_total()

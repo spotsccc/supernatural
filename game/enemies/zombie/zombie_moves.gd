@@ -8,6 +8,9 @@ const HUNT_TIME: float = 0.56
 const HUNT_SPEED: float = 4.5
 const SLEEP_TIME: float = 4.4
 const WAKE_TIME: float = 0.3
+## Удар на бегу. Когда рука долетает, решает attack_windup в zombie_stats.tres, здесь то же число.
+const LUNGE_TIME: float = 0.9
+const LUNGE_HIT: float = 0.45
 
 
 static func build(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
@@ -18,6 +21,7 @@ static func build(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 		&"stir": poses.bake(EnemyAnimator.STIR_TIME, 24, false, _stir),
 		&"alert": poses.bake(EnemyGaze.RULES.look_period, 30, true, _alert),
 		&"wake": poses.bake(WAKE_TIME, 4, false, _wake),
+		&"lunge": poses.bake(LUNGE_TIME, 36, false, _lunge),
 		&"leap": poses.bake(0.4, 4, false, _wake),
 	}
 
@@ -83,6 +87,25 @@ static func _hunt(t: float) -> EnemyPoses.Pose:
 		&"neck": Vector3(-18.0, 0.0, 0.0),
 		&"Head": Vector3(-14.0 + 8.0 * sin(beat * 2.0), 6.0 * sin(beat), -12.0 + 9.0 * sin(beat + 2.0)),
 	}
+	return pose
+
+
+## Удар на бегу: ноги бегут до самого попадания, рука заносится за плечо и бьёт сверху наискосок,
+## потом зомби проваливается за своей рукой и встаёт.
+static func _lunge(t: float) -> EnemyPoses.Pose:
+	var time: float = t * LUNGE_TIME
+	var pose: EnemyPoses.Pose = _hunt(fposmod(time / HUNT_TIME, 1.0))
+	var back: float = smoothstep(0.0, 0.26, time) * (1.0 - smoothstep(0.3, LUNGE_HIT, time))
+	var through: float = smoothstep(0.32, LUNGE_HIT + 0.06, time) * (1.0 - smoothstep(0.66, LUNGE_TIME, time))
+	var stop: float = smoothstep(LUNGE_HIT, LUNGE_HIT + 0.13, time)
+	pose.feet[0] = pose.feet[0].lerp(Vector3(0.16, 0.13, 0.3), stop)
+	pose.feet[1] = pose.feet[1].lerp(Vector3(-0.17, 0.13, -0.24), stop)
+	pose.hips = pose.hips.lerp(Vector3(0.0, 0.78, 0.04), stop)
+	pose.turn = pose.turn.lerp(Vector3(14.0, 0.0, 0.0), stop) + Vector3(2.0 * through - 8.0 * back, 22.0 * through - 26.0 * back, 0.0)
+	pose.hands[1] = pose.hands[1].lerp(Vector3(-0.42, 1.62, -0.12), back).lerp(Vector3(0.22, 1.16, 0.74), through)
+	pose.hands[0] = pose.hands[0].lerp(Vector3(0.34, 1.12, 0.42), maxf(back, through))
+	pose.bends[&"Spine02"] += Vector3(4.0 * through, 16.0 * through - 14.0 * back, 0.0)
+	pose.bends[&"neck"] += Vector3(0.0, 14.0 * back - 14.0 * through, 0.0)
 	return pose
 
 
