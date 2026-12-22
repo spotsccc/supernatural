@@ -21,6 +21,11 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 Network="*uid://cxvgogf4pibb8"
 RunState="*res://game/core/run_state.gd"
 NoiseBus="*res://game/core/noise_bus.gd"
+Settings="*res://game/ui/settings/settings.gd"
+Lobby="*res://game/network/lobby.gd"
+RunLoader="*res://game/network/run_loader.gd"
+RunStats="*res://game/network/run_stats.gd"
+RunOverlay="*res://game/ui/run/run_overlay.tscn"
 
 [display]
 
