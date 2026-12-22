@@ -15,6 +15,7 @@ const CAMERA_TIMEOUT: float = 60.0
 const ROLL_CALL_MS: int = 15
 const ROLL_CALL_PAUSE: float = 0.1
 ## На случай, если перекличка так и не соберётся: игра важнее гладкой загрузки.
+## Одного раза достаточно: значит, здесь потоки вместе не собрать, и больше не ждём вовсе.
 const WORKERS_TIMEOUT: float = 120.0
 
 static var is_active: bool = false
@@ -22,6 +23,7 @@ static var is_active: bool = false
 static var progress: float = 1.0
 ## Шейдеры собирались заметно долго: значит, это первый запуск на этом компьютере.
 static var _is_first_launch: bool = false
+static var _can_wait: bool = true
 
 
 ## Одной невидимости мало: шейдеры движок собирает и для скрытых предметов. Поэтому на время
@@ -43,7 +45,7 @@ static func run(scene: Node) -> void:
 	tree.node_added.connect(on_added)
 	var asked: int = Time.get_ticks_msec()
 	await _build_in_background(tree)
-	_is_first_launch = Time.get_ticks_msec() - asked > FIRST_LAUNCH_MS
+	_is_first_launch = _can_wait and Time.get_ticks_msec() - asked > FIRST_LAUNCH_MS
 	await _wait_for_camera(scene, tree)
 	var shown: int = 0
 	var part: int = 1
@@ -112,7 +114,7 @@ static func _wait_for_camera(scene: Node, tree: SceneTree) -> void:
 static func _wait_for_workers(tree: SceneTree) -> void:
 	var count: int = OS.get_processor_count()
 	var began: int = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - began < WORKERS_TIMEOUT * 1000.0:
+	while _can_wait:
 		var call := RollCall.new(count)
 		var group: int = WorkerThreadPool.add_group_task(call.answer, count, count, true)
 		while not WorkerThreadPool.is_group_task_completed(group):
@@ -120,6 +122,7 @@ static func _wait_for_workers(tree: SceneTree) -> void:
 		WorkerThreadPool.wait_for_group_task_completion(group)
 		if call.is_full:
 			return
+		_can_wait = Time.get_ticks_msec() - began < WORKERS_TIMEOUT * 1000.0
 		await tree.create_timer(ROLL_CALL_PAUSE).timeout
 
 

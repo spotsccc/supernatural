@@ -61,6 +61,9 @@ func _run_client() -> void:
 	await _until(func() -> bool: return RunState.phase == RunState.Phase.WAVE_1)
 	await get_tree().create_timer(0.5).timeout
 	_check("зерно забега пришло", RunState.run_seed != 0, true)
+	# Бот появляется позже нас и раньше забирал камеру: клиент смотрел из головы хоста.
+	var mine: Camera3D = _player(multiplayer.get_unique_id()).get_node(^"Head/Camera3D")
+	_check("клиент смотрит своей камерой", get_viewport().get_camera_3d(), mine)
 	var inventory: Inventory = _player(multiplayer.get_unique_id()).get_node(^"Inventory")
 	_check("патроны пришли в карманы", inventory.count_of(&"ammo_rifle"), 20)
 	# Последний: до него в городе уже лежит лут.
