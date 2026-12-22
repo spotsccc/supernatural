@@ -22,6 +22,7 @@ func _ready() -> void:
 	await _test_stamina()
 	await _test_low_ceiling()
 	await _test_bot()
+	await _test_body()
 	_test_ping()
 	print("Игрок: ", "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -93,6 +94,69 @@ func _test_bot() -> void:
 	_check("бот падает", bot.vitals.is_downed, true)
 	bot.move_input = Vector2.ZERO
 	bot.queue_free()
+
+
+## Тело напарника: движение по состоянию, кисть на рукояти, своё тело даёт только тень.
+func _test_body() -> void:
+	var mate: Player = _arena.add_player(-2)
+	mate.position = _player.position + Vector3(8.0, 0.0, 0.0)
+	var body: PlayerBody = mate.get_node(^"Body")
+	await _wait(0.3)
+	_check("стоит", body.get_role(), PlayerBody.IDLE)
+	mate.move_input = Vector2(0.0, -1.0)
+	await _wait(0.6)
+	_check("идёт", body.get_role(), PlayerBody.WALK)
+	mate.wants_sprint = true
+	await _wait(0.6)
+	_check("бежит", body.get_role(), PlayerBody.RUN)
+	mate.wants_sprint = false
+	mate.wants_crouch = true
+	await _wait(0.6)
+	_check("крадётся", body.get_role(), PlayerBody.CROUCH_WALK)
+	mate.wants_crouch = false
+	mate.move_input = Vector2.ZERO
+
+	for id: StringName in [&"shotgun", &"revolver"]:
+		mate.inventory.take_slot(ItemData.Slot.GUN)
+		mate.inventory.add(ItemStack.create(id))
+		mate.inventory.selected = 1
+		await _wait(0.8)
+		_check("кисть на рукояти: %s" % id, await _get_grip_gap(mate) < 0.03, true)
+		_check("рука от первого лица скрыта: %s" % id, _get_grip(mate).visible, false)
+	mate.vitals.apply_damage(DamageInfo.create(200.0, DamageInfo.Source.ENEMY, Vector3.ZERO, Vector3.ZERO))
+	await _wait(0.3)
+	_check("лежит раненый", body.get_role(), PlayerBody.DOWNED_IDLE)
+	mate.move_input = Vector2(0.0, -1.0)
+	await _wait(0.6)
+	_check("ползёт", body.get_role(), PlayerBody.CRAWL)
+	mate.vitals.set_reviver(1)
+	await _wait(0.1)
+	_check("поднимает напарника", (_player.get_node(^"Body") as PlayerBody).get_role(), PlayerBody.REVIVE)
+	mate.vitals.bleedout_left = 0.01
+	mate.vitals.set_reviver(0)
+	await _wait(0.2)
+	_check("умер лёжа, не вставая", body.get_role(), PlayerBody.DEATH_DOWNED)
+	var shadow_only := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_check("от своего тела только тень", _get_body_mesh(_player).cast_shadow, shadow_only)
+	_check("тело напарника видно", _get_body_mesh(mate).cast_shadow != shadow_only, true)
+	mate.queue_free()
+
+
+func _get_body_mesh(player: Player) -> MeshInstance3D:
+	return player.get_node(^"Body").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+
+
+func _get_grip(player: Player) -> Node3D:
+	return (player.get_node(^"Head/Camera3D/Weapon") as Weapon).get_model().get_node(^"Hand") as Node3D
+
+
+## Насколько запястье далеко от места, где ему положено держать оружие.
+func _get_grip_gap(player: Player) -> float:
+	var skeleton: Skeleton3D = player.get_node(^"Body").find_children("*", "Skeleton3D", true, false)[0]
+	# Позу после модификаторов скелет отдаёт только внутри своего обновления.
+	await skeleton.skeleton_updated
+	var wrist: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"RightHand")).origin
+	return wrist.distance_to(_get_grip(player).global_transform * PlayerAim.WRIST_OFFSET)
 
 
 func _test_ping() -> void:
