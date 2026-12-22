@@ -5,7 +5,7 @@ extends Node3D
 ## 0 — всё выключить, 9 — всё включить. T — замедление, R — новый зомби, F1 — подсказка.
 
 const ZOMBIE_SCENE: PackedScene = preload("res://game/enemies/zombie/zombie.tscn")
-const SHOT_SOUND: AudioStream = preload("res://game/player/weapon/shot.wav")
+const SHOT_SOUND: AudioStream = preload("res://game/player/weapon/fx/revolver_shot_1.wav")
 const DAMAGE: int = 20
 const FLASH_TIME: float = 0.05
 const START := Vector3(-3.0, 0.0, 0.0)

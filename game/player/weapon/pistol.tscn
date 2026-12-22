@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/player/weapon/weapon.gd" id="script"]
 [ext_resource type="Resource" path="res://game/player/weapon/stats/pistol.tres" id="stats"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/bullet_hole.tscn" id="hole"]
-[ext_resource type="AudioStream" path="res://game/player/weapon/shot.wav" id="shot"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_1.wav" id="shot"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/muzzle_blast.tscn" id="blast"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/bullet_impact.tscn" id="impact"]
 [ext_resource type="Texture2D" path="res://game/player/weapon/fx/smoke.png" id="smoke"]
@@ -134,16 +134,19 @@ mesh = SubResource("FlashSpike")
 stream = ExtResource("shot")
 volume_db = -8.0
 unit_size = 8.0
+max_db = -6.0
 max_polyphony = 4
 
 [node name="ActionSound" type="AudioStreamPlayer3D" parent="."]
 volume_db = -10.0
 unit_size = 5.0
+max_db = -4.0
 max_polyphony = 3
 
 [node name="SawSound" type="AudioStreamPlayer3D" parent="."]
 volume_db = -8.0
 unit_size = 8.0
+max_db = -6.0
 
 [node name="Muzzle" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.049, -0.32)
