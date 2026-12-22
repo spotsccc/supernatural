@@ -47,6 +47,13 @@ func move_to(goal: Vector3, stop_distance: float, delta: float) -> bool:
 	return false
 
 
+## Пока враг стоит и бьёт, соседи всё равно расходятся, а не дерутся из одной точки.
+func spread(delta: float) -> void:
+	var push: Vector3 = _push_from_neighbors()
+	if not push.is_zero_approx():
+		shift(push.limit_length(1.0) * delta, delta)
+
+
 ## Поворот лицом к направлению. Модель смотрит в +Z.
 func face(direction: Vector3, delta: float) -> void:
 	if _flat(direction).is_zero_approx():

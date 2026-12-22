@@ -63,8 +63,10 @@ func tick(delta: float) -> void:
 		else:
 			_think_day(THINK_TIME)
 	if _swing_time >= 0.0:
+		_mover.spread(delta)
 		_swing(delta)
 	elif is_active(target) and can_reach(target):
+		_mover.spread(delta)
 		_mover.face(target.global_position - _enemy.global_position, delta)
 		if _cooldown <= 0.0:
 			_start_swing()
