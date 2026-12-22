@@ -19,7 +19,7 @@ const ALTAR_PRIORITY: float = 6.0
 const FILE_GAP: float = 0.9
 ## Углы мест у алтаря, считая от его лицевой стороны.
 const GUARD_ANGLES: Array[float] = [-65.0, 65.0, 0.0]
-## Как далеко боты разбредаются, если им сказали стоять, а место занято.
+## Напарник мог сдвинуть бота, которому сказали стоять. На столько метров не возвращаемся.
 const STAY_RADIUS: float = 0.6
 const ITEM_VISIBLE_HEIGHT: float = 0.15
 
@@ -229,7 +229,7 @@ func _find_downed() -> Player:
 			continue
 		if other.vitals.reviver_id != 0 and other.vitals.reviver_id != _player.name.to_int():
 			continue
-		if _is_claimed_inside(other) or not _can_go_to(other.global_position, STATS.revive_range):
+		if _is_claimed_inside(other) or not _can_go_to(other, STATS.revive_range):
 			continue
 		if best == null or _distance(other) < _distance(best):
 			best = other
@@ -269,7 +269,7 @@ func _is_allowed_house(point: Vector3) -> bool:
 func _find_candle() -> Candle:
 	var altar: Altar = _get_altar()
 	if altar == null or not RunState.is_night() or altar.is_threatened() \
-			or not _can_go_to(altar.global_position, STATS.chase_distance):
+			or not _can_go_to(altar, STATS.chase_distance):
 		return null
 	for node: Node in altar.get_node(^"Candles").get_children():
 		var candle: Candle = node as Candle
@@ -279,12 +279,13 @@ func _find_candle() -> Candle:
 
 
 ## Боту сказали стоять — далеко не уходит. Во Тьму за территорию церкви не ходит ни за кем.
-func _can_go_to(point: Vector3, max_distance: float) -> bool:
-	if _director.get_stay_point(_player) != null and _post.distance_to(point) > STATS.stay_leash:
+func _can_go_to(target: Node3D, max_distance: float) -> bool:
+	if _director.get_stay_point(_player) != null \
+			and _post.distance_to(target.global_position) > STATS.stay_leash:
 		return false
-	if RunState.is_darkness_active() and not _director.is_on_grounds(point):
+	if RunState.is_darkness_active() and target is Player and not NightPlayers.is_on_grounds(target):
 		return false
-	return _player.global_position.distance_to(point) <= max_distance
+	return _distance(target) <= max_distance
 
 
 func _is_claimed(target: Node3D) -> bool:
@@ -396,12 +397,10 @@ func _fight(delta: float) -> void:
 	if _hands.is_shooting_mode():
 		if offset.length() < INTERRUPT_DISTANCE:
 			_mover.step(-offset)  # отступаем лицом к врагу
-		elif not _hands.has_clear_shot and _is_worth_chasing(threat):
-			_mover.step(offset.cross(Vector3.UP))  # напарник на линии огня
 		else:
 			_hold_ground(delta)
 	elif _is_worth_chasing(threat) or offset.length() <= STATS.danger_distance:
-		_mover.go_to(threat.global_position, _hands.get_melee_stop(), delta)
+		_mover.go_to(threat.global_position, BotHands.MELEE_STOP, delta)
 	else:
 		_hold_ground(delta)
 

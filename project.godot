@@ -26,6 +26,7 @@ Lobby="*res://game/network/lobby.gd"
 RunLoader="*res://game/network/run_loader.gd"
 RunStats="*res://game/network/run_stats.gd"
 RunOverlay="*res://game/ui/run/run_overlay.tscn"
+Bots="*res://game/bots/bots.tscn"
 
 [display]
 
@@ -220,6 +221,7 @@ bandage={"deadzone":0.5,"events":[Object(InputEventKey,"device":-1,"physical_key
 drop={"deadzone":0.5,"events":[Object(InputEventKey,"device":-1,"physical_keycode":71)]}
 crouch={"deadzone":0.5,"events":[Object(InputEventKey,"device":-1,"physical_keycode":4194326),Object(InputEventKey,"device":-1,"physical_keycode":67)]}
 ping={"deadzone":0.5,"events":[Object(InputEventMouseButton,"device":-1,"button_index":3)]}
+bot_order={"deadzone":0.5,"events":[Object(InputEventKey,"device":-1,"physical_keycode":81)]}
 slot_next={"deadzone":0.5,"events":[Object(InputEventMouseButton,"device":-1,"button_index":5)]}
 slot_previous={"deadzone":0.5,"events":[Object(InputEventMouseButton,"device":-1,"button_index":4)]}
 slot_1={"deadzone":0.5,"events":[Object(InputEventKey,"device":-1,"physical_keycode":49)]}

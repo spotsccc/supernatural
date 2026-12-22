@@ -45,14 +45,11 @@ func would_wake(kind: NoiseEvent.Kind, point: Vector3, margin: float = 0.0) -> b
 	return false
 
 
-## Нет ли между глазами бота и точкой стены. Игроки не мешают: они отойдут.
+## Нет ли между глазами бота и точкой стены. Игроки не мешают: пули пролетают сквозь своих.
 func can_see(point: Vector3) -> bool:
-	return _cast(point, Player.get_all_rids(_player.get_tree())).is_empty()
-
-
-## Чиста ли линия выстрела. Пулю остановит и напарник.
-func has_clear_shot(point: Vector3) -> bool:
-	return _cast(point, [_player.get_rid()]).is_empty()
+	var query := PhysicsRayQueryParameters3D.create(
+		_player.get_eyes().origin, point, WALL_MASK, Player.get_all_rids(_player.get_tree()))
+	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Куда целиться: в грудь, если у врага есть такой хитбокс. Найденный хитбокс запоминаем на враге:
@@ -79,8 +76,3 @@ func _get_enemies() -> Array[Enemy]:
 		if enemy != null and enemy.is_alive() and not enemy.is_queued_for_deletion():
 			enemies.append(enemy)
 	return enemies
-
-
-func _cast(to: Vector3, excluded: Array[RID]) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(_player.get_eyes().origin, to, WALL_MASK, excluded)
-	return _player.get_world_3d().direct_space_state.intersect_ray(query)

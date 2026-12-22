@@ -21,8 +21,13 @@ var is_holding: bool = false
 # Только на хосте: что игрок удерживает по его словам и с какого момента.
 var _host_target: Interactable
 var _host_start: float = 0.0
+var _clock: float = 0.0
 
 @onready var _player: Player = get_parent() as Player
+
+
+func _process(delta: float) -> void:
+	_clock += delta
 
 
 func _physics_process(delta: float) -> void:
@@ -193,5 +198,6 @@ func _is_allowed(asked: Interactable) -> bool:
 	return _player.can_act() and distance <= Interactable.MAX_DISTANCE + DISTANCE_SLACK
 
 
+## Свои часы вместо часов компьютера: тесты идут быстрее настоящего времени.
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _clock
