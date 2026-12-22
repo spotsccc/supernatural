@@ -20,6 +20,8 @@ const CAMERA_SHAKE_DECAY: float = 3.2
 const SHAKE_ROLL: float = 2.2  # градусы
 const SHAKE_OFFSET: float = 0.02  # метры
 const WARM_UP_TIME: float = 0.4
+## Сборка шейдеров съедает всё время прогрева за один кадр, а рисуются эффекты в следующих.
+const WARM_UP_FRAMES: int = 10
 const WARM_UP_FADE: float = 0.3
 const HOLES_GROUP: StringName = &"bullet_holes"
 
@@ -824,7 +826,11 @@ func _warm_up() -> void:
 			holder.add_child(model)
 			if is_remote:
 				model.make_remote()
+	EffectsWarmUp.play(holder)
 	await get_tree().create_timer(WARM_UP_TIME).timeout
+	for i in WARM_UP_FRAMES:
+		await get_tree().process_frame
+	EffectsWarmUp.clean_up(get_tree())
 	# Прячем, а не удаляем: вместе с последним материалом Godot выбросил бы и собранный шейдер.
 	holder.visible = false
 	holder.process_mode = Node.PROCESS_MODE_DISABLED
