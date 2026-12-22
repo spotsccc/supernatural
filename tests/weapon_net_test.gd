@@ -82,7 +82,7 @@ func _run_client() -> void:
 	var inventory: Inventory = player.get_node(^"Inventory")
 	_add_target()
 	await _until(func() -> bool: return inventory.gun != null and inventory.count_of(&"ammo_revolver") == 12)
-	inventory.selected = 1
+	inventory.select(1)
 	for left: int in [5, 4, 3, 2, 1, 0]:
 		await _until(weapon.is_ready)
 		weapon.try_fire(weapon.get_parent(), null)

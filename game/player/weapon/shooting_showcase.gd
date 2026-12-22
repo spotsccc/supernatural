@@ -39,7 +39,6 @@ func _ready() -> void:
 	_player.name = "1"  # без сети наш id равен 1, поэтому игрок считает себя своим
 	add_child(_player)
 	_player.set_physics_process(false)  # стоит как вкопанный: все этапы снимаются из одной точки
-	(_player.get_node(^"TargetMarker") as Node3D).visible = false
 	Weapon.is_ammo_endless = true
 	var inventory: Inventory = _player.get_node(^"Inventory")
 	inventory.gun = ItemStack.create(&"revolver")
@@ -56,12 +55,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.physical_keycode:
-		KEY_1:
-			Weapon.stage = Weapon.Stage.BARE
-		KEY_2:
-			Weapon.stage = Weapon.Stage.BASIC
-		KEY_3:
-			Weapon.stage = Weapon.Stage.JUICY
+		KEY_1, KEY_2, KEY_3:
+			Weapon.stage = (event.physical_keycode - KEY_1 + 1) as Weapon.Stage
 		KEY_V:
 			play_take()
 		KEY_E:

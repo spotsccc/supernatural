@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/props/bell.gd" id="bell"]
+[ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.33, 0.23, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="bronze"]
+metallic = 0.6
+albedo_color = Color(0.62, 0.44, 0.2, 1)
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="post"]
+material = SubResource("wood")
+size = Vector3(0.14, 2, 0.14)
+
+[sub_resource type="BoxMesh" id="beam"]
+material = SubResource("wood")
+size = Vector3(1.4, 0.14, 0.16)
+
+[sub_resource type="BoxMesh" id="foot"]
+material = SubResource("wood")
+size = Vector3(0.16, 0.12, 0.6)
+
+[sub_resource type="CylinderMesh" id="crown"]
+material = SubResource("bronze")
+top_radius = 0.1
+bottom_radius = 0.2
+height = 0.14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="body"]
+material = SubResource("bronze")
+top_radius = 0.2
+bottom_radius = 0.27
+height = 0.34
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="lip"]
+material = SubResource("bronze")
+top_radius = 0.27
+bottom_radius = 0.36
+height = 0.14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="clapper"]
+material = SubResource("wood")
+top_radius = 0.03
+bottom_radius = 0.06
+height = 0.3
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="hanger"]
+material = SubResource("wood")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.16
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxShape3D" id="solid"]
+size = Vector3(1.4, 2, 0.4)
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(1.3, 1.8, 0.8)
+
+[node name="Bell" type="Area3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("bell")
+stats = ExtResource("stats")
+
+[node name="Reach" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("reach")
+
+[node name="PostL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.63, 1, 0)
+mesh = SubResource("post")
+
+[node name="PostR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.63, 1, 0)
+mesh = SubResource("post")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("beam")
+
+[node name="FootL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.63, 0.06, 0)
+mesh = SubResource("foot")
+
+[node name="FootR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.63, 0.06, 0)
+mesh = SubResource("foot")
+
+[node name="Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.93, 0)
+
+[node name="Hanger" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, 0)
+mesh = SubResource("hanger")
+
+[node name="Crown" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+mesh = SubResource("crown")
+
+[node name="Body" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+mesh = SubResource("body")
+
+[node name="Lip" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.68, 0)
+mesh = SubResource("lip")
+
+[node name="Clapper" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.72, 0)
+mesh = SubResource("clapper")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("solid")

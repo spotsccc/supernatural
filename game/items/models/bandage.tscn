@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="cloth"]
+albedo_color = Color(0.85, 0.81, 0.72, 1)
+roughness = 0.95
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="inner"]
+albedo_color = Color(0.62, 0.57, 0.48, 1)
+roughness = 1.0
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mark"]
+albedo_color = Color(0.62, 0.12, 0.1, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="CylinderMesh" id="mesh0"]
+material = SubResource("cloth")
+top_radius = 0.055
+bottom_radius = 0.055
+height = 0.11
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh1"]
+material = SubResource("inner")
+top_radius = 0.018
+bottom_radius = 0.018
+height = 0.114
+radial_segments = 12
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh2"]
+material = SubResource("cloth")
+size = Vector3(0.11, 0.006, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh3"]
+material = SubResource("mark")
+size = Vector3(0.05, 0.002, 0.016)
+
+[sub_resource type="BoxMesh" id="mesh4"]
+material = SubResource("mark")
+size = Vector3(0.016, 0.002, 0.05)
+
+[node name="Bandage" type="Node3D"]
+
+[node name="Roll" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh0")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("mesh1")
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.052, 0.06)
+mesh = SubResource("mesh2")
+
+[node name="CrossA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, 0)
+mesh = SubResource("mesh3")
+
+[node name="CrossB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, 0)
+mesh = SubResource("mesh4")

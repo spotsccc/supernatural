@@ -286,7 +286,7 @@ func _find_target(path: NodePath, point: Vector3, max_distance: float) -> Node3D
 	# Стена: если луч от глаз упёрся в неё заметно раньше цели, стреляли сквозь стену.
 	var wall: Dictionary = WeaponBallistics.find_wall(
 		_weapon.get_world_3d().direct_space_state, eye, point,
-		WeaponBallistics.get_player_rids(get_tree()))
+		Player.get_all_rids(get_tree()))
 	if not wall.is_empty() and wall["collider"] != target \
 			and eye.distance_to(wall["position"]) < eye.distance_to(point) - WALL_TOLERANCE:
 		return null

@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/props/whetstone.gd" id="whet"]
+[ext_resource type="Script" path="res://game/night/host_value.gd" id="value"]
+[ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.36, 0.25, 0.16, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.55, 0.54, 0.5, 1)
+roughness = 1
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.2, 0.2, 0.21, 1)
+roughness = 0.5
+
+[sub_resource type="CylinderMesh" id="wheel"]
+material = SubResource("stone")
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.12
+radial_segments = 14
+rings = 1
+
+[sub_resource type="CylinderMesh" id="axle"]
+material = SubResource("iron")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.62
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="leg"]
+material = SubResource("wood")
+size = Vector3(0.09, 0.72, 0.09)
+
+[sub_resource type="BoxMesh" id="beam"]
+material = SubResource("wood")
+size = Vector3(0.09, 0.09, 0.8)
+
+[sub_resource type="BoxMesh" id="trough"]
+material = SubResource("wood")
+size = Vector3(0.24, 0.14, 0.6)
+
+[sub_resource type="BoxShape3D" id="solid"]
+size = Vector3(0.5, 0.9, 0.8)
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(0.8, 1.2, 1)
+
+[node name="Whetstone" type="Area3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("whet")
+stats = ExtResource("stats")
+
+[node name="Reach" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("reach")
+
+[node name="Wheel" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0.72, 0)
+mesh = SubResource("wheel")
+
+[node name="Axle" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0.72, 0)
+mesh = SubResource("axle")
+
+[node name="Leg0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.36, -0.34)
+mesh = SubResource("leg")
+
+[node name="Leg1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.36, -0.34)
+mesh = SubResource("leg")
+
+[node name="Leg2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.36, 0.34)
+mesh = SubResource("leg")
+
+[node name="Leg3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.36, 0.34)
+mesh = SubResource("leg")
+
+[node name="BeamL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.7, 0)
+mesh = SubResource("beam")
+
+[node name="BeamR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.7, 0)
+mesh = SubResource("beam")
+
+[node name="Trough" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 0)
+mesh = SubResource("trough")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("solid")
+
+[node name="UsedBy" type="Node" parent="."]
+script = ExtResource("value")

@@ -84,6 +84,7 @@ var _kick_camera: RecoilSpring = RecoilSpring.new(SPRING_CAMERA.x, SPRING_CAMERA
 
 @onready var _rest_position: Vector3 = position
 @onready var _rest_rotation: Vector3 = rotation
+@onready var _player: Player = owner as Player
 @onready var _host: WeaponHost = $Host
 @onready var _muzzle_flash: Node3D = $MuzzleFlash
 @onready var _shot_sound: AudioStreamPlayer3D = $ShotSound
@@ -97,7 +98,8 @@ var _kick_camera: RecoilSpring = RecoilSpring.new(SPRING_CAMERA.x, SPRING_CAMERA
 
 
 func _ready() -> void:
-	inventory = owner.get_node(^"Inventory") as Inventory
+	# Дети готовы раньше игрока, поэтому его переменные ещё пусты.
+	inventory = _player.get_node(^"Inventory") as Inventory
 	inventory.changed.connect(_on_inventory_changed)
 	_barrel_smoke_timer.timeout.connect(func() -> void: _barrel_smoke.emitting = false)
 	_shown_stage = stage
@@ -127,7 +129,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_local_human():
+	if not _player.is_local_human():
 		return
 	if event.is_action_released(&"shoot") or event.is_action_pressed(&"ui_cancel"):
 		release_trigger()
@@ -158,7 +160,7 @@ func get_eye() -> Vector3:
 
 ## Лежачий, мёртвый или занятый бинтом игрок оружием не пользуется.
 func can_act() -> bool:
-	return not owner.has_method(&"can_act") or owner.call(&"can_act")
+	return _player.can_act()
 
 
 ## Параметры предмета. На первых двух этапах вместо револьвера пистолет.
@@ -271,12 +273,6 @@ func start_reload() -> void:
 	_is_reload_wanted = true
 
 
-func _is_local_human() -> bool:
-	if owner.has_method(&"is_local_human"):
-		return owner.call(&"is_local_human")
-	return is_multiplayer_authority()
-
-
 ## Пауза после прошлого выстрела или взмаха кончилась, оружие уже в руках.
 func is_ready() -> bool:
 	return stats != null and _strike_left < 0.0 and _clock >= _ready_at.get(stats.source, 0.0) \
@@ -339,7 +335,7 @@ func _shoot() -> bool:
 	_set_ready_in(stats.fire_interval)
 
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var players: Array[RID] = WeaponBallistics.get_player_rids(get_tree())
+	var players: Array[RID] = Player.get_all_rids(get_tree())
 	var view: Basis = _get_view_with_spread()
 	var targets: Array = []  # что просим у хоста: [путь, точка в мире]
 	var marks: Array = []    # что рисуем у всех: [путь, точка и нормаль в координатах цели]
@@ -396,9 +392,7 @@ func _make_mark(hit: Dictionary) -> Array:
 # --- Удар и пила ---
 
 func _swing() -> bool:
-	var vitals: Node = owner.get_node_or_null(^"Vitals")
-	if stats.stamina_cost > 0.0 and vitals != null and vitals.has_method(&"try_spend_stamina") \
-			and not vitals.call(&"try_spend_stamina", stats.stamina_cost):
+	if stats.stamina_cost > 0.0 and not _player.vitals.try_spend_stamina(stats.stamina_cost):
 		return false
 	_set_ready_in(stats.fire_interval)
 	_strike_left = stats.strike_delay
@@ -422,7 +416,7 @@ func _strike() -> void:
 func _reach() -> Dictionary:
 	var hit: Dictionary = WeaponBallistics.cast(
 		get_world_3d().direct_space_state, get_eye(), -_camera.global_basis.z.normalized(),
-		stats.max_range, stats.hit_radius, WeaponBallistics.get_player_rids(get_tree()))
+		stats.max_range, stats.hit_radius, Player.get_all_rids(get_tree()))
 	return {} if hit.is_empty() or hit["collider"] == null else hit
 
 
@@ -707,7 +701,7 @@ func _remember_hole(hole: Node3D) -> void:
 ## а экран на это время закрываем чёрным: пауза уходит в загрузку, а не на первый выстрел.
 ## Рисуем именно в главном окне: для другого окна видеокарте нужны другие шейдеры.
 func _warm_up() -> void:
-	if _camera == null or not _is_local_human():
+	if _camera == null or not _player.is_local_human():
 		return
 	var cover: CanvasLayer = CanvasLayer.new()
 	cover.layer = 100

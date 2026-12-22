@@ -6,12 +6,22 @@ extends Node
 
 ## У всех, после любого изменения.
 signal changed
+## У всех, когда игрок взял в руки другой слот.
+signal selected_changed
+## У всех, когда пустой слот оружия заполнился. slot — общий номер, 0 или 1.
+signal weapon_added(slot: int)
 
 const POCKETS: int = 4
+## Всего слотов по порядку: 0 ближний бой, 1 огнестрельное, дальше карманы.
+const SLOTS: int = 2 + POCKETS
 
 var melee: ItemStack
 var gun: ItemStack
 var pockets: Array[ItemStack] = [null, null, null, null]
+## Выбранный слот. Его меняет хозяин игрока: ждать хоста при смене оружия нельзя.
+var selected: int = 0
+
+var _had_weapon: Array[bool] = [false, false]
 
 
 func _enter_tree() -> void:
@@ -76,6 +86,36 @@ func take_slot(slot: ItemData.Slot, pocket: int = 0) -> ItemStack:
 	return stack
 
 
+## Содержимое слота по общему номеру от 0 до SLOTS - 1.
+func get_slot(index: int) -> ItemStack:
+	match index:
+		0:
+			return melee
+		1:
+			return gun
+	return pockets[index - 2] if index >= 2 and index < SLOTS else null
+
+
+func get_selected() -> ItemStack:
+	return get_slot(selected)
+
+
+## Хост: то же, что take_slot, но по общему номеру.
+func take_index(index: int) -> ItemStack:
+	match index:
+		0:
+			return take_slot(ItemData.Slot.MELEE)
+		1:
+			return take_slot(ItemData.Slot.GUN)
+	return take_slot(ItemData.Slot.POCKET, index - 2)
+
+
+## Хозяин игрока: взять в руки другой слот.
+func select(index: int) -> void:
+	if index != selected and index >= 0 and index < SLOTS:
+		_receive_selected.rpc(index)
+
+
 func count_of(id: StringName) -> int:
 	var total: int = 0
 	for pocket: ItemStack in pockets:
@@ -90,7 +130,16 @@ func sync() -> void:
 	for stack: ItemStack in [melee, gun] + pockets:
 		data.append([] if stack == null else stack.to_array())
 	_receive.rpc(data)
-	changed.emit()
+	_notify()
+
+
+## Нода принадлежит хосту, поэтому отправителя проверяем сами: чужой слот не переключить.
+@rpc("any_peer", "call_local", "reliable")
+func _receive_selected(index: int) -> void:
+	var sender: int = multiplayer.get_remote_sender_id()
+	if sender == get_parent().get_multiplayer_authority() and index >= 0 and index < SLOTS:
+		selected = index
+		selected_changed.emit()
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -99,7 +148,16 @@ func _receive(data: Array) -> void:
 	gun = ItemStack.from_array(data[1])
 	for i in POCKETS:
 		pockets[i] = ItemStack.from_array(data[2 + i])
+	_notify()
+
+
+func _notify() -> void:
 	changed.emit()
+	for i in _had_weapon.size():
+		var has_weapon: bool = get_slot(i) != null
+		if has_weapon and not _had_weapon[i]:
+			weapon_added.emit(i)
+		_had_weapon[i] = has_weapon
 
 
 func _fill_pockets(stack: ItemStack, stack_size: int) -> void:

@@ -3,8 +3,8 @@
 cd "$(dirname "$0")/.." || exit 1
 GODOT="${GODOT:-godot}"
 
-# Хост и клиент в двух процессах.
-run_net() {
+# Проверка в двух процессах: хост и клиент. Порт один, поэтому такие проверки идут по очереди.
+run_pair() {
 	"$GODOT" --headless --path . "$1" -- host &
 	host=$!
 	"$GODOT" --headless --path . "$1" -- client
@@ -15,6 +15,10 @@ run_net() {
 }
 
 "$GODOT" --headless --path . res://tests/core_test.tscn || exit 1
+"$GODOT" --headless --path . res://tests/night_test.tscn || exit 1
+"$GODOT" --headless --path . res://tests/player_test.tscn || exit 1
+run_pair res://tests/net_test.tscn || exit 1
+run_pair res://tests/night_test.tscn || exit 1
+run_pair res://tests/player_net_test.tscn || exit 1
 "$GODOT" --headless --fixed-fps 60 --path . res://tests/weapon_test.tscn || exit 1
-run_net res://tests/net_test.tscn || exit 1
-run_net res://tests/weapon_net_test.tscn
+run_pair res://tests/weapon_net_test.tscn || exit 1

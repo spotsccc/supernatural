@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/night/props/candle.gd" id="candle"]
+
+[sub_resource type="StandardMaterial3D" id="wax"]
+albedo_color = Color(0.86, 0.8, 0.66, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="fire"]
+emission_enabled = true
+emission = Color(1, 0.55, 0.16, 1)
+emission_energy_multiplier = 4.0
+albedo_color = Color(1, 0.72, 0.3, 1)
+roughness = 1
+
+[sub_resource type="CylinderMesh" id="stick"]
+material = SubResource("wax")
+top_radius = 0.045
+bottom_radius = 0.055
+height = 0.32
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="flame"]
+material = SubResource("fire")
+top_radius = 0.0
+bottom_radius = 0.032
+height = 0.13
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(0.34, 0.6, 0.6)
+
+[node name="Candle" type="Area3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("candle")
+
+[node name="Reach" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("reach")
+
+[node name="Stick" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+mesh = SubResource("stick")
+
+[node name="Flame" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.33, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Flame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.065, 0)
+mesh = SubResource("flame")
+
+[node name="Light" type="OmniLight3D" parent="Flame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.1
+omni_range = 9.0

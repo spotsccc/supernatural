@@ -21,6 +21,7 @@ static func get_directions(view: Basis, stats: WeaponStats) -> Array[Vector3]:
 
 
 ## Попадание по лучу: collider, position, normal. Пусто, если промах.
+## В exclude передают всех игроков: урона по своим нет, и пули не должны застревать в спине напарника.
 ## Точный луч важнее. Если он прошёл мимо врага, пробуем «толстый» радиусом radius.
 static func cast(
 	space: PhysicsDirectSpaceState3D, from: Vector3, direction: Vector3, distance: float,
@@ -46,15 +47,6 @@ static func find_wall(
 
 static func is_target(node: Object) -> bool:
 	return node != null and node.has_method(&"apply_damage")
-
-
-## Урона по своим нет, поэтому пули пролетают сквозь игроков, а не застревают в спине напарника.
-static func get_player_rids(tree: SceneTree) -> Array[RID]:
-	var rids: Array[RID] = []
-	for player: Node in tree.get_nodes_in_group(&"players"):
-		if player is CollisionObject3D:
-			rids.append((player as CollisionObject3D).get_rid())
-	return rids
 
 
 static func _grid_angle(index: int, count: int, spread: float) -> float:
