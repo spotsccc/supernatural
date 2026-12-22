@@ -3,23 +3,18 @@ extends RefCounted
 ## Выбирает анимацию по состоянию врага. Работает одинаково у хоста и у клиентов:
 ## скорость ходьбы берёт из того, как враг на самом деле сдвинулся за кадр.
 ##
-## Движения ищет в модели по именам sleep, alert, wake, scream, idle, move, attack, snuff,
+## Движения ищет в модели по именам sleep, alert, wake, idle, move, attack, leap, snuff,
 ## death_a (кубарем вперёд) и death_b (отброшен на спину).
 ## Чего в модели нет, строит из поз EnemyPoses. Придёт модель со своими анимациями — код не меняем.
 
-const RULES: EnemyRules = preload("res://game/enemies/enemy_rules.tres")
 const BLEND: float = 0.2
+const LEAP_SKIP: float = 0.45  # какую долю прыжка пропустить
 const LOOPED: Array[StringName] = [&"sleep", &"alert", &"idle", &"move", &"snuff"]
 ## Библиотека построенных движений внутри AnimationPlayer.
 const BUILT: StringName = &"built"
 
 ## С какой скоростью идёт анимация move без ускорения, м/с.
 var move_speed: float = 2.5
-## На какой секунде wake начинается крик, если он снят вместе с подъёмом. 0 — крик отдельно, в scream.
-## Подъём растягиваем так, чтобы рот открылся ровно тогда, когда крик услышит дом.
-var scream_at: float = 0.0
-## Кричит, стоя на месте. Зомби так не делает: поднялся и сразу побежал.
-var is_scream_in_place: bool = true
 ## Враг стоит у алтаря: вместо покоя гасит свечу.
 var is_snuffing: bool = false
 ## Анимацию включает сам владелец (режим съёмки у зомби).
@@ -68,22 +63,16 @@ func show_state(previous: Enemy.State, state: Enemy.State) -> void:
 		Enemy.State.SLEEPING:
 			_play_from_random(&"sleep", 0.0 if previous == state else 0.8)
 		Enemy.State.ALERTED:
+			# С начала: куда повёрнута голова, хост считает от того же мига.
 			_play(&"alert", 0.4)
+			_player.seek(0.0)
 		Enemy.State.WAKING:
-			_play(&"wake", 0.2, scream_at / RULES.waking_time if scream_at > 0.0 else 1.0)
+			_play(&"wake", 0.06)
 		Enemy.State.HUNTING:
-			if previous == Enemy.State.WAKING and not is_scream_in_place:
-				_play(&"move", 0.3)
-			elif previous == Enemy.State.WAKING and scream_at > 0.0:
-				_play_once(&"wake", 1.0)
-				_player.seek(scream_at)
-				_busy_left -= scream_at
-			elif previous == Enemy.State.WAKING:
-				_play_once(&"scream", 1.0)
+			if previous == Enemy.State.WAKING:
+				_play(&"move", 0.15)
 			elif previous == Enemy.State.SLEEPING or previous == Enemy.State.ALERTED:
-				_play_once(&"wake", 1.6)  # ночь: встаёт быстрее и без крика
-				if scream_at > 0.0:
-					_busy_left = scream_at / 1.6
+				_play_once(&"wake", 1.0)  # ночь: просыпается без крика
 			else:
 				_play_from_random(&"idle", 0.0)
 
@@ -96,6 +85,15 @@ func get_busy_time() -> float:
 func play_attack() -> void:
 	_play_once(&"attack", 1.0)
 	_player.seek(0.0)  # второй удар подряд начинаем сначала, а не досматриваем первый
+
+
+## Прыжок со шкафа: анимация укладывается ровно во время полёта. Начало, где враг взмывает вверх,
+## пропускаем: под потолком для него нет места.
+func play_leap(time: float) -> void:
+	var length: float = _player.get_animation(_resolve(&"leap")).length
+	_play(&"leap", 0.08, length * (1.0 - LEAP_SKIP) / time)
+	_player.seek(length * LEAP_SKIP)
+	_busy_left = time
 
 
 ## Есть ли в самой модели такое движение.

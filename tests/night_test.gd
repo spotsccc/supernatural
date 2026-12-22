@@ -2,7 +2,7 @@ extends Node3D
 ## Проверка ночи на тестовой церкви с врагами-заглушками.
 ## godot --headless --path . res://tests/night_test.tscn
 ## С аргументом host или client после «--» проверяет то же место по настоящей сети.
-## Время идёт вручную через _run, поэтому шесть минут ночи проходят за секунды.
+## Время идёт вручную через _run, поэтому три минуты ночи проходят за секунды.
 
 const CHURCH: PackedScene = preload("res://game/night/test/test_church.tscn")
 const STATS: NightStats = preload("res://game/night/night_stats.tres")
@@ -42,6 +42,7 @@ func _ready() -> void:
 		_test_split()
 		await _test_day_is_safe()
 		await _test_waves()
+		await _test_packs()
 		await _test_wounded_enemy_returns()
 		await _test_candles()
 		await _test_darkness()
@@ -52,7 +53,7 @@ func _ready() -> void:
 
 
 func _test_split() -> void:
-	_check("56 врагов", WaveDirector.split(56, STATS.wave_shares), [14, 20, 22] as Array[int])
+	_check("14 пачек", WaveDirector.split(14, STATS.wave_shares), [4, 5, 5] as Array[int])
 	for total in range(0, 80):
 		var sum: int = 0
 		for size: int in WaveDirector.split(total, STATS.wave_shares):
@@ -63,7 +64,7 @@ func _test_split() -> void:
 func _test_day_is_safe() -> void:
 	await _open_church()
 	_add_enemy(_night.altar.global_position + Vector3.RIGHT)
-	_run(600.0)
+	_run(RunState.TIMINGS.day - 10.0)
 	_check("днём пустая церковь не проигрывает", RunState.phase, RunState.Phase.DAY)
 	_check("днём свечи не гаснут", _night.altar.get_lit_count(), 5)
 
@@ -80,7 +81,7 @@ func _test_waves() -> void:
 		for phase: RunState.Phase in [RunState.Phase.WAVE_1, RunState.Phase.WAVE_2, RunState.Phase.WAVE_3]:
 			_check("фаза волны", RunState.phase, phase)
 			var used: Dictionary[Vector3, bool] = {}
-			while RunState.phase == phase and RunState.phase_time < 119.0:
+			while RunState.phase == phase and RunState.phase_time < RunState.TIMINGS.wave - 1.0:
 				_run(1.0, false)
 				for led: WaveDirector.Led in _night.waves._led:
 					if not is_instance_valid(led.enemy):
@@ -111,12 +112,47 @@ func _test_waves() -> void:
 		_add_enemy(Vector3(-60.0 + i * 3.0, 0.0, 50.0))
 	RunState.ring_bell()
 	_max_alive = 0
-	for i in 300:
+	for i in 170:
 		_run(1.0, false)
 		for candle in 5:
 			_night.altar.light(candle)
-	_check("предел достигнут и не превышен", _max_alive, STATS.max_alive)
-	_check("остальные ждут за краем", _night.waves._queue.size(), 42 + 24 + 1 - 20)
+	_check("предел достигнут и не превышен", _max_alive > STATS.max_alive - STATS.pack_size and _max_alive <= STATS.max_alive, true)
+	var left: int = 0
+	for pack: Array in _night.waves._queue:
+		left += pack.size()
+	_check("остальные ждут за краем", left, 42 + 24 + 1 - _night.waves.get_alive_count())
+
+
+## Каждая пачка выходит разом, из одного места и через один вход, а пауз длиннее 20 секунд нет.
+func _test_packs() -> void:
+	await _open_church()
+	_add_player(1, INSIDE)
+	for i in 14:
+		_add_enemy(Vector3(-60.0 + i * 3.0, 0.0, 60.0))
+	var near: Enemy = _add_enemy(OUTSIDE - Vector3(0.0, 0.0, 15.0))
+	RunState.ring_bell()
+	_check("ближний просыпается на месте", is_instance_valid(near) and not near.is_queued_for_deletion(), true)
+	near.apply_damage(DamageInfo.create(999.0, DamageInfo.Source.OTHER, near.global_position, Vector3.ZERO))
+	var sizes: Array[int] = []
+	var last_time: float = 0.0
+	var longest: float = 0.0
+	while RunState.is_night() and RunState.night_time < 178.0:
+		_run(STEP, false)
+		_night.altar._progress = 0.0
+		var pack: Array[Enemy] = _night.waves._get_alive().filter(
+			func(enemy: Enemy) -> bool: return enemy.stats.max_health < 400)
+		if not pack.is_empty():
+			sizes.append(pack.size())
+			longest = maxf(longest, RunState.night_time - last_time)
+			last_time = RunState.night_time
+			for enemy: Enemy in pack:
+				_check("пачка стоит вместе", enemy.global_position.distance_to(pack[0].global_position) < 2.5, true)
+		for enemy: Enemy in _night.waves._get_alive():
+			enemy.apply_damage(DamageInfo.create(9999.0, DamageInfo.Source.OTHER, enemy.global_position, Vector3.ZERO))
+	_check("38 врагов идут по четыре", sizes.count(4), 9)
+	_check("остаток идёт последней неполной пачкой", sizes.size(), 10)
+	_check("пауза между пачками не длиннее 20 с", longest <= 20.2, true)
+	_check("последняя пачка за 30 с до рассвета", absf(last_time - 150.0) < 1.0, true)
 
 
 func _test_wounded_enemy_returns() -> void:
@@ -126,8 +162,9 @@ func _test_wounded_enemy_returns() -> void:
 	RunState.ring_bell()
 	var wounded: int = 0
 	for wave: Array in _night.waves._waves:
-		for waiting: WaveDirector.Waiting in wave:
-			wounded += int(waiting.health == 37)
+		for pack: Array in wave:
+			for waiting: WaveDirector.Waiting in pack:
+				wounded += int(waiting.health == 37)
 	for enemy: Enemy in _night.waves._get_alive():
 		wounded += int(enemy.health == 37)
 	_check("раненые днём остались ранеными", wounded, 20)
@@ -207,7 +244,7 @@ func _test_outcomes() -> void:
 	_add_player(1, INSIDE)
 	await _settle()
 	RunState.ring_bell()
-	for i in 361:
+	for i in 181:
 		_run(1.0)
 		_night.altar.light(i % 5)
 		if RunState.phase != RunState.Phase.RESULTS:
@@ -218,13 +255,13 @@ func _test_outcomes() -> void:
 	_add_player(1, INSIDE)
 	await _settle()
 	RunState.ring_bell()
-	while RunState.phase != RunState.Phase.RESULTS and RunState.night_time < 359.0:
+	while RunState.phase != RunState.Phase.RESULTS and RunState.night_time < 179.0:
 		_run(0.5)
 		_kill_first()
 		if RunState.phase in [RunState.Phase.WAVE_1, RunState.Phase.WAVE_2]:
 			_check("передышка между волнами не победа", RunState.outcome, RunState.Outcome.NONE)
 	_check("все враги убиты: победа", RunState.outcome, RunState.Outcome.VICTORY)
-	_check("рассвет наступил раньше", RunState.night_time < 300.0, true)
+	_check("рассвет наступил раньше", RunState.night_time < 160.0, true)
 
 
 func _test_preparation() -> void:

@@ -9,7 +9,7 @@ const PLAYER_SCENE: PackedScene = preload("res://game/player/player.tscn")
 const START: Vector3 = Vector3(0.0, 0.05, 30.0)
 const HUMAN_PLACE: Vector3 = Vector3(0.0, 0.05, -4.0)
 const DAY_ENEMIES: int = 14
-const NIGHT_LIMIT: float = 370.0
+const NIGHT_LIMIT: float = 190.0
 
 var _failed: int = 0
 var _church: Node3D
