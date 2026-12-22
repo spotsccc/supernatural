@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlayerBodyStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/body/player_body_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/body/hunter.glb" id="model"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("model")
+clips = Dictionary[StringName, StringName]({
+&"idle": &"idle",
+&"walk": &"walk",
+&"run": &"run",
+&"crouch_idle": &"crouch_idle",
+&"crouch_walk": &"crouch_walk",
+&"downed_idle": &"downed_idle",
+&"crawl": &"crawl",
+&"revive": &"revive",
+&"death": &"death",
+&"death_downed": &"death_downed"
+})
+clip_speeds = Dictionary[StringName, float]({
+&"walk": 3.9,
+&"run": 6.3,
+&"crouch_walk": 2.0,
+&"crawl": 0.8
+})
+team_colors = Array[Color]([Color(0.761, 0.231, 0.231, 1), Color(0.231, 0.471, 0.761, 1), Color(0.851, 0.647, 0.125, 1), Color(0.247, 0.639, 0.353, 1)])
+team_material = "team"
+two_handed_shift = Vector3(0, -0.15, 0.17)
+one_handed_shift = Vector3(0, -0.17, 0.03)
+torso_share = 0.45
+two_handed_turn = 32.0
