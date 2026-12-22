@@ -139,7 +139,7 @@ func _check_stuck(delta: float) -> void:
 	_sidestep_left = SIDESTEP_TIME
 
 
-## У двери есть тихий способ, у свечей и лежачих нет. Предметы тоже тихие, но двери не заслоняют.
+## Только закрытая дверь: открытую бот захлопнул бы сам перед собой.
 func _find_door() -> Interactable:
 	var from: Vector3 = _player.global_position + Vector3.UP * Player.NOISE_HEIGHT
 	var query := PhysicsRayQueryParameters3D.create(
@@ -148,6 +148,5 @@ func _find_door() -> Interactable:
 	query.collide_with_bodies = false
 	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
 	var found: Interactable = null if hit.is_empty() else hit["collider"] as Interactable
-	if found == null or found is WorldItem or not found.has_quiet_way or found.get_prompt(_player).is_empty():
-		return null
-	return found
+	var is_closed_door: bool = found is Door and not (found as Door).is_open and not (found as Door).is_broken
+	return found if is_closed_door else null

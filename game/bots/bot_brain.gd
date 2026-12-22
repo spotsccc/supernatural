@@ -17,6 +17,8 @@ const INTERRUPT_DISTANCE: float = 2.0
 const ALTAR_PRIORITY: float = 6.0
 ## Каждый следующий бот держится чуть дальше от ведущего, чтобы не толпиться в дверях.
 const FILE_GAP: float = 0.9
+## Ведущий рядом, но за стеной или закрытой дверью: идём, пока не окажемся с ним в одной комнате.
+const WALLED_STOP: float = 0.8
 ## Углы мест у алтаря, считая от его лицевой стороны.
 const GUARD_ANGLES: Array[float] = [-65.0, 65.0, 0.0]
 ## Напарник мог сдвинуть бота, которому сказали стоять. На столько метров не возвращаемся.
@@ -127,7 +129,10 @@ func _update_post() -> void:
 		_post = _mover.snap_to_mesh(altar.global_position + side * STATS.guard_radius)
 	elif _leader != null:
 		_post = _leader.global_position
-		_post_stop = STATS.follow_stop + FILE_GAP * get_order_index()
+		if _senses.can_see(_leader.get_eyes().origin):
+			_post_stop = STATS.follow_stop + FILE_GAP * get_order_index()
+		else:
+			_post_stop = WALLED_STOP
 	else:
 		_post = _player.global_position
 
