@@ -336,9 +336,9 @@ func _add_zombie(at: Vector3, pose: int) -> Node3D:
 	var zombie: Node3D = ZOMBIE_SCENE.instantiate()
 	zombie.position = at
 	add_child(zombie)
-	if &"walk_index" in zombie:
-		zombie.set(&"walk_index", pose % 4)
 	var animation: AnimationPlayer = zombie.find_child("AnimationPlayer", true, false)
+	# Походку включаем сами: вне съёмки зомби выбирает анимацию по делу, а не по номеру.
+	animation.play(Zombie.WALKS.keys()[pose % Zombie.WALKS.size()])
 	animation.seek(animation.current_animation_length * pose / POSES, true)
 	animation.pause()
 	zombie.set_physics_process(false)
