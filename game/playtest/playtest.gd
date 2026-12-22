@@ -4,6 +4,8 @@ extends CanvasLayer
 ## Лежит в сцене, унаследованной от town.tscn. Работает без лобби и сети.
 ## Места команды — узлы PlayerSpawns в сцене: куда смотрит метка, туда смотрит и персонаж.
 
+## Что открыть, если запустили сам playtest.tscn: он лишь заготовка, без города и условий.
+const DEFAULT_SCENE: String = "res://game/playtest/loot_house.tscn"
 const TASK_TIME: float = 15.0
 const LEFTOVER_DISTANCE: float = 1.6
 const LEFTOVER_GAP: float = 0.45
@@ -31,6 +33,10 @@ var _woken: Dictionary[Enemy, bool] = {}
 ## Зерно и состав команды нужны городу к его _ready, а он выполняется после нашего.
 ## Раньше, в _enter_tree, нельзя: при запуске прямо из редактора автозагрузки ещё не готовы.
 func _ready() -> void:
+	if _town == null:
+		set_process(false)
+		get_tree().change_scene_to_file.call_deferred(DEFAULT_SCENE)
+		return
 	RunLoader.begin_playtest()
 	for slot: LobbySlot in Lobby.slots:
 		slot.clear()

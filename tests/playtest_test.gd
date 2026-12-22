@@ -19,6 +19,8 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	await get_tree().process_frame
 	var only: PackedStringArray = OS.get_cmdline_user_args()
+	if only.is_empty() or "playtest" in only:
+		await _test_template()
 	for scene: String in HOUSES + CHURCHES + FIGHTS:
 		if not only.is_empty() and scene not in only:
 			continue
@@ -34,6 +36,17 @@ func _ready() -> void:
 			await _test_night()
 	print("Пробные сцены: %s" % ("всё сошлось" if _failed == 0 else "ошибок %d" % _failed))
 	get_tree().quit(mini(_failed, 1))
+
+
+## Заготовку легко запустить по ошибке: она должна открыть пробу, а не упасть.
+func _test_template() -> void:
+	_scene = "playtest"
+	get_tree().change_scene_to_file(FOLDER + "playtest.tscn")
+	await get_tree().scene_changed
+	await get_tree().scene_changed
+	_check("открылась проба дома", get_tree().current_scene.scene_file_path, Playtest.DEFAULT_SCENE)
+	await _open()
+	_test_team()
 
 
 func _open() -> void:
