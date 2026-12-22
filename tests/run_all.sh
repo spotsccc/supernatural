@@ -15,24 +15,42 @@ is_network_only() {
 	return 1
 }
 
-# Одна сцена в нескольких процессах, по процессу на роль. Идут по очереди: порт у всех один.
-run_network() {
+# На Linux с правами root каждой проверке по сети даём свою сеть: порт у всех один,
+# а так они не мешают друг другу и идут одновременно. Иначе идут по очереди.
+LOOPBACK_UP='import fcntl, socket, struct
+fcntl.ioctl(socket.socket(), 0x8914, struct.pack("16sh", b"lo", 0x41))'
+own_net=""
+unshare -n python3 -c "$LOOPBACK_UP" 2> /dev/null && own_net=1
+
+# Одна сцена в нескольких процессах, по процессу на роль.
+run_roles() {
 	scene="$1"
 	shift
-	log="$LOGS/net_$scene"
-	: > "$log"
 	pids=""
 	for role in "$@"; do
-		"$GODOT" --headless --path . "res://tests/$scene.tscn" -- "$role" >> "$log" 2>&1 &
+		"$GODOT" --headless --path . "res://tests/$scene.tscn" -- "$role" 2>&1 &
 		pids="$pids $!"
 	done
+	code=0
 	for pid in $pids; do
-		wait "$pid" || { echo "ПРОВАЛ по сети: $scene"; failed=1; }
+		wait "$pid" || code=1
 	done
-	cat "$log"
-	if grep -q 'Node not found: "Town' "$log"; then
-		echo "НЕ СОШЛОСЬ: хост создал что-то в городе раньше, чем его загрузил клиент"
-		failed=1
+	return $code
+}
+
+if [ "$1" = --roles ]; then
+	shift
+	python3 -c "$LOOPBACK_UP"
+	run_roles "$@"
+	exit $?
+fi
+
+run_network() {
+	if [ -n "$own_net" ]; then
+		{ unshare -n sh tests/run_all.sh --roles "$@" > "$LOGS/$1.net" 2>&1; echo $? > "$LOGS/$1.code"; } &
+	else
+		run_roles "$@" > "$LOGS/$1.net" 2>&1
+		echo $? > "$LOGS/$1.code"
 	fi
 }
 
@@ -50,7 +68,17 @@ done
 
 run_network net_test host client
 run_network night_test host client
+run_network strong_enemy_net_test host client
 run_network player_net_test host client
 run_network weapon_net_test host client
 run_network lobby_test host stay leave
+wait
+for log in "$LOGS"/*.net; do
+	cat "$log"
+	[ "$(cat "${log%.net}.code")" = 0 ] && ! grep -q "SCRIPT ERROR" "$log" || { echo "ПРОВАЛ по сети: $(basename "$log" .net)"; failed=1; }
+	if grep -q 'Node not found: "Town' "$log"; then
+		echo "НЕ СОШЛОСЬ: хост создал что-то в городе раньше, чем его загрузил клиент"
+		failed=1
+	fi
+done
 exit $failed

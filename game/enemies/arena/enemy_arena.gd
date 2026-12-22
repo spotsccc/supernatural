@@ -22,6 +22,17 @@ func _ready() -> void:
 	add_child(_region)
 	_box(Vector3(0.0, -0.1, 4.0), Vector3(30.0, 0.2, 30.0), Color(0.2, 0.23, 0.15))
 	_build_house()
+	_region.navigation_mesh = make_navigation_mesh()
+	_region.bake_navigation_mesh(false)
+	while NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map) == 0:
+		await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ready_to_play.emit()
+
+
+## Сетка для врага обычного роста.
+static func make_navigation_mesh() -> NavigationMesh:
 	var mesh := NavigationMesh.new()
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.geometry_collision_mask = 1
@@ -30,13 +41,7 @@ func _ready() -> void:
 	mesh.agent_max_climb = 0.3
 	mesh.cell_size = CELL
 	mesh.cell_height = CELL
-	_region.navigation_mesh = mesh
-	_region.bake_navigation_mesh(false)
-	while NavigationServer3D.map_get_iteration_id(get_world_3d().navigation_map) == 0:
-		await get_tree().physics_frame
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	ready_to_play.emit()
+	return mesh
 
 
 func spawn(scene: PackedScene, at: Vector3, state: Enemy.State, yaw: float = 0.0) -> WalkingEnemy:

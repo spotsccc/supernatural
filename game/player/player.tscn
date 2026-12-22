@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://game/player/components/pinger.gd" id="pinger"]
 [ext_resource type="Script" path="res://game/player/components/spectator.gd" id="spectator"]
 [ext_resource type="Script" path="res://game/player/components/revive_area.gd" id="revive_area"]
+[ext_resource type="Script" path="res://game/player/components/salt_placer.gd" id="salt_placer"]
+[ext_resource type="PackedScene" path="res://game/items/models/salt.tscn" id="salt_model"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 resource_local_to_scene = true
@@ -74,6 +76,12 @@ spot_angle = 28.0
 
 [node name="Weapon" parent="Head/Camera3D" unique_id=475037367 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.15, -0.4)
+
+[node name="SaltPlacer" type="Node3D" parent="Head/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.2, -0.45)
+script = ExtResource("salt_placer")
+
+[node name="Sack" parent="Head/Camera3D/SaltPlacer" instance=ExtResource("salt_model")]
 
 [node name="Visor" type="MeshInstance3D" parent="Head" unique_id=1027923219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)

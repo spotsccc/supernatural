@@ -67,6 +67,16 @@ func _wait_for_repeat() -> void:
 		_pause_timer.start(randf_range(_pause.x, _pause.y))
 
 
+func play_scream() -> void:
+	if sounds != null:
+		_play_any(sounds.scream)
+
+
+func play_absorb() -> void:
+	if sounds != null:
+		_play_any(sounds.absorb)
+
+
 func _repeat() -> void:
 	if not _loop.is_empty():
 		_play_any(_loop)

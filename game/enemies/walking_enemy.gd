@@ -62,7 +62,7 @@ func _ready() -> void:
 	add_child(_voice)
 	if multiplayer.is_server():
 		_hearing = EnemyHearing.new(self)
-		_mover = EnemyMover.new(self)
+		_mover = _create_mover()
 		_hunter = EnemyHunter.new(self, _mover)
 	# Двигает врага только хост. У клиентов его двигает NetworkSync.
 	set_physics_process(multiplayer.is_server())
@@ -90,7 +90,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not is_alive():
 		return
-	_animator.is_snuffing = state == State.HUNTING and _is_near_altar()
+	_animator.is_snuffing = state == State.HUNTING and _is_at_altar()
 	_animator.tick(delta, global_position)
 	if _stagger_left > 0.0:
 		_stagger_left = maxf(_stagger_left - delta, 0.0)
@@ -113,6 +113,17 @@ func disturb() -> void:
 ## Хост: показать всем удар.
 func show_attack() -> void:
 	_show_attack.rpc()
+
+
+## Карта, по которой враг ищет путь. У огромного голема своя, без узких проходов.
+func get_navigation_map() -> RID:
+	return get_world_3d().navigation_map
+
+
+## Хост: замах закончился. target — на кого замахивались, он мог уже отойти.
+func strike(target: Node3D) -> void:
+	if EnemyHunter.is_active(target) and _hunter.can_reach(target):
+		_hunter.hit(target)
 
 
 ## Луч по стенам и полу. Игроки лежат на том же слое, что и стены, поэтому их пропускаем.
@@ -145,6 +156,10 @@ func take_damage(amount: int) -> void:
 ## Потомок собирает свой набор движений.
 func _create_animator(player: AnimationPlayer, skeleton: Skeleton3D) -> EnemyAnimator:
 	return EnemyAnimator.new(player, skeleton)
+
+
+func _create_mover() -> EnemyMover:
+	return EnemyMover.new(self)
 
 
 # --- Урон ---
@@ -214,13 +229,22 @@ func _show_hit(local_point: Vector3, local_direction: Vector3, killed: bool, kno
 	var is_head: bool = hitbox != null and hitbox.group == Hitbox.Group.HEAD
 	if killed:
 		_fall(point, direction, knock, death)
-		HitEffects.kill(self, point, direction, hitbox)
-		HitEffects.pool_later(self, _body.chest_position)
-		if is_head and HitEffects.gore_enabled:
-			_body.burst_head()
-			HitEffects.burst(self, hitbox.global_position, direction)
-		return
-	var strength: float = 1.4 if is_head else 1.0
+		_play_death_wound(point, direction, hitbox, is_head)
+	else:
+		_play_wound(point, direction, hitbox, 1.4 if is_head else 1.0, knock)
+
+
+## Как у каждого игрока выглядит смертельное попадание. Само падение тела — в _fall.
+func _play_death_wound(point: Vector3, direction: Vector3, hitbox: Hitbox, is_head: bool) -> void:
+	HitEffects.kill(self, point, direction, hitbox)
+	HitEffects.pool_later(self, _body.chest_position)
+	if is_head and HitEffects.gore_enabled:
+		_body.burst_head()
+		HitEffects.burst(self, hitbox.global_position, direction)
+
+
+## Как у каждого игрока выглядит обычное попадание.
+func _play_wound(point: Vector3, direction: Vector3, hitbox: Hitbox, strength: float, knock: float) -> void:
 	HitEffects.hit(self, point, direction, hitbox, strength)
 	_voice.play_pain()
 	if HitEffects.flinch_enabled:
@@ -236,6 +260,12 @@ func _show_attack() -> void:
 	if is_alive():
 		_animator.play_attack()
 		_voice.play_attack()
+		_on_attack_shown()
+
+
+## У всех: замах начался.
+func _on_attack_shown() -> void:
+	pass
 
 
 func _apply_knock(delta: float) -> void:
@@ -264,7 +294,7 @@ func _fall(point: Vector3, direction: Vector3, knock: float, death: StringName) 
 	_is_fallen = true
 
 
-func _is_near_altar() -> bool:
+func _is_at_altar() -> bool:
 	for node: Node in get_tree().get_nodes_in_group(ALTAR_GROUP):
 		var offset: Vector3 = (node as Node3D).global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= ALTAR_DISTANCE:

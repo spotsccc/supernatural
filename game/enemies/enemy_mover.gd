@@ -66,7 +66,7 @@ func face(direction: Vector3, delta: float) -> void:
 func shift(offset: Vector3, delta: float) -> void:
 	var from: Vector3 = _enemy.global_position
 	var to: Vector3 = from + _flat(offset)
-	var map: RID = _enemy.get_world_3d().navigation_map
+	var map: RID = _enemy.get_navigation_map()
 	if has_mesh(map) and _is_on_mesh(map, from):
 		to = NavigationServer3D.map_get_closest_point(map, to)
 	elif _hits_wall(from, to):
@@ -80,7 +80,7 @@ func shift(offset: Vector3, delta: float) -> void:
 
 ## Есть ли дорога. Сетка бывает и на крышке сундука, но зайти туда нельзя.
 func can_walk_to(point: Vector3) -> bool:
-	var map: RID = _enemy.get_world_3d().navigation_map
+	var map: RID = _enemy.get_navigation_map()
 	if not has_mesh(map):
 		return true
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, _enemy.global_position, point, true)
@@ -96,7 +96,7 @@ func _is_on_mesh(map: RID, point: Vector3) -> bool:
 
 
 func _find_path(goal: Vector3) -> void:
-	var map: RID = _enemy.get_world_3d().navigation_map
+	var map: RID = _enemy.get_navigation_map()
 	_path = PackedVector3Array()
 	_path_index = 0
 	if has_mesh(map):
