@@ -39,7 +39,7 @@ class Target extends Enemy:
 
 
 var _failed: int = 0
-var _player: Node3D
+var _player: Player
 var _weapon: Weapon
 var _inventory: Inventory
 var _noises: Array[NoiseEvent] = []
@@ -211,6 +211,10 @@ func _test_melee() -> void:
 	_check("топор не достаёт до 2,2 м", far.health, 100)
 	_check("взмах шумит один раз", _noises.size(), 1)
 	far.free()
+	_player.vitals.stamina = 10.0
+	await _wait(0.5)
+	_check("без сил топором не взмахнуть", _weapon.try_fire(_weapon.get_parent(), null), false)
+	_weapon.release_trigger()
 
 
 func _test_chainsaw() -> void:
@@ -312,6 +316,7 @@ func _hold(id: StringName, loaded: int = 0, fuel: float = 0.0) -> void:
 
 ## Ждёт готовности, один раз нажимает на спуск и ждёт, пока удар дойдёт.
 func _use_once() -> void:
+	_player.vitals.stamina = 100.0  # силы здесь не проверяем
 	while not _weapon.is_ready():
 		await get_tree().process_frame
 	_weapon.try_fire(_weapon.get_parent(), null)
