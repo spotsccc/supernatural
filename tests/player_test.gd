@@ -19,6 +19,7 @@ func _ready() -> void:
 	_player = _arena.get_node(^"Players/1")
 	await _wait(0.3)
 	await _test_speeds()
+	await _test_dodge()
 	await _test_stamina()
 	await _test_low_ceiling()
 	await _test_bot()
@@ -41,6 +42,44 @@ func _test_speeds() -> void:
 	Input.action_release(&"jump")
 	_check("прыжок шумит", NoiseEvent.Kind.JUMP in _noises, true)
 	await _wait(1.2)
+
+
+## Рывок — кнопка бега вместе с шагом вбок. Два подряд, силы не тратит.
+func _test_dodge() -> void:
+	_player.vitals.stamina = 100.0
+	_noises.clear()
+	var steps: Array[float] = []
+	for i: int in 3:
+		steps.append(await _dodge(&"move_right"))
+	_check("рывок вправо на 2 м, третий подряд не выходит",
+		[absf(steps[0] - 2.2) < 0.35, absf(steps[1] - 2.2) < 0.35, steps[2] < 1.5], [true, true, true])
+	_check("рывок не тратит силы и слышен как бег",
+		[_player.vitals.stamina, NoiseEvent.Kind.RUN in _noises], [100.0, true])
+	await _wait(3.2)
+	_check("рывок влево", await _dodge(&"move_left") < -1.8, true)
+	await _wait(1.6)
+	# Бежал наискосок и отпустил «вперёд»: это не рывок.
+	for action: StringName in [&"move_forward", &"move_right", &"sprint"]:
+		Input.action_press(action)
+	await _wait(0.3)
+	Input.action_release(&"move_forward")
+	await _wait(0.1)
+	_check("отпустил «вперёд» — не рванул", _player.dodger.charges.left, 2)
+	Input.action_release(&"sprint")
+	Input.action_release(&"move_right")
+	await _wait(1.2)
+
+
+## На сколько метров вправо унесло за нажатие.
+func _dodge(side: StringName) -> float:
+	var start: Vector3 = _player.global_position
+	Input.action_press(side)
+	Input.action_press(&"sprint")
+	await _wait(0.25)
+	Input.action_release(side)
+	Input.action_release(&"sprint")
+	await _wait(0.2)
+	return (_player.global_position - start).dot(_player.global_basis.x)
 
 
 func _test_stamina() -> void:

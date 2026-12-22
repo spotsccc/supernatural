@@ -27,3 +27,7 @@ shove_stun = 0.9
 shove_interval = 0.6
 shove_charges = 3
 shove_recovery = 2.0
+dodge_distance = 2.0
+dodge_time = 0.22
+dodge_charges = 2
+dodge_recovery = 1.5

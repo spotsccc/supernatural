@@ -47,6 +47,13 @@ extends Resource
 @export var shove_charges: int = 3
 @export var shove_recovery: float = 2.0
 
+@export_group("Рывок")
+## На сколько метров вбок и за сколько секунд.
+@export var dodge_distance: float = 2.0
+@export var dodge_time: float = 0.22
+@export var dodge_charges: int = 2
+@export var dodge_recovery: float = 1.5
+
 @export_group("Шум")
 ## Через сколько метров пути слышен очередной шаг.
 @export var walk_step_length: float = 1.6

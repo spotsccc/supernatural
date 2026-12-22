@@ -77,7 +77,7 @@ func setup(player: Player) -> void:
 	player.inventory.changed.connect(_update_slots)
 	player.inventory.selected_changed.connect(_update_slots)
 	player.vitals.damaged.connect(_flash_hurt)
-	_moves.setup({"Толчок": player.shover.charges})
+	_moves.setup({"Толчок": player.shover.charges, "Рывок": player.dodger.charges})
 	_update_slots()
 	visible = true
 	set_process(true)

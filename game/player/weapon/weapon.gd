@@ -302,6 +302,11 @@ func can_shove() -> bool:
 	return _strike_left < 0.0 and not _is_sawing
 
 
+## Хозяин: рывок вбок наклоняет голову.
+func play_dodge(side: float) -> void:
+	_kick_camera.kick(Vector3(0.0, 0.0, deg_to_rad(-2.2) * side) * 27.0)
+
+
 ## У всех: толчок руками вместе с тем, что в них есть. has_hit — кого-то задело.
 func play_shove(has_hit: bool) -> void:
 	_shove_left = SHOVE_TIME
