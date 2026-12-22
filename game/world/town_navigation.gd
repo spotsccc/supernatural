@@ -15,6 +15,10 @@ func _enter_tree() -> void:
 	var map: RID = get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(map, CELL_SIZE)
 	NavigationServer3D.map_set_cell_height(map, CELL_HEIGHT)
+	# Карту собираем сразу: при фоновой сборке Godot изредка теряет готовую сетку,
+	# и враги шли бы к цели напрямик, упираясь в стены. Город меняет сетку только при загрузке.
+	NavigationServer3D.map_set_use_async_iterations(map, false)
+	NavigationServer3D.region_set_use_async_iterations(get_rid(), false)
 
 
 func choose(has_big_house: bool) -> void:

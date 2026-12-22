@@ -304,11 +304,15 @@ func _test_golem_gate() -> void:
 	region.navigation_mesh = EnemyArena.make_navigation_mesh()
 	region.add_child(CHURCH.instantiate())
 	add_child(region)
+	# Собираем карту сразу. В фоне Godot при быстрых кадрах не успевает, а иногда и вовсе теряет сетку.
+	# На пустой карте ближайшая точка — начало координат, то есть голем появился бы уже в церкви.
+	NavigationServer3D.map_set_use_async_iterations(get_world_3d().navigation_map, false)
+	NavigationServer3D.region_set_use_async_iterations(region.get_rid(), false)
 	await _wait(0.1)  # стены учебной церкви строятся не сразу
 	region.bake_navigation_mesh(false)
 	var map: RID = get_world_3d().navigation_map
 	await _wait(0.2)
-	_check("сетка испеклась", EnemyMover.has_mesh(map), true)
+	_check("сетка испеклась", NavigationServer3D.map_get_closest_point_owner(map, Vector3.ZERO).is_valid(), true)
 	var gate: Vector3
 	var others: Array[Vector3] = []
 	for node: Node in get_tree().get_nodes_in_group(&"church_entrance"):
@@ -322,7 +326,9 @@ func _test_golem_gate() -> void:
 	for other: Vector3 in others:
 		var outward: Vector3 = (other - altar).slide(Vector3.UP).normalized()
 		var golem: Golem = GOLEM.instantiate()
-		golem.position = NavigationServer3D.map_get_closest_point(map, other + outward * 5.0)
+		var start: Vector3 = other + outward * 5.0
+		golem.position = NavigationServer3D.map_get_closest_point(map, start)
+		_check("появился снаружи у бокового входа", _flat(golem.position, start) < 1.0, true)
 		add_child(golem, true)
 		# Сетка голема печётся в настоящем времени, а игра в проверке идёт быстрее.
 		var deadline: int = Time.get_ticks_msec() + 15000
