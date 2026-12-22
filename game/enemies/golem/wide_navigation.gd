@@ -15,6 +15,9 @@ var _baking_left: int = 0
 ## parent_map — карта мира, по ней узнаём размер клетки и нужные области.
 func bake(tree: SceneTree, parent_map: RID, stats: GolemStats) -> void:
 	_map = NavigationServer3D.map_create()
+	# Печём в фоне, а в карту сетку вставляем сразу: при фоновой сборке Godot изредка теряет её,
+	# и голем навсегда остался бы на общей сетке с узкими входами.
+	NavigationServer3D.map_set_use_async_iterations(_map, false)
 	NavigationServer3D.map_set_cell_size(_map, NavigationServer3D.map_get_cell_size(parent_map))
 	NavigationServer3D.map_set_cell_height(_map, NavigationServer3D.map_get_cell_height(parent_map))
 	NavigationServer3D.map_set_active(_map, true)
@@ -24,10 +27,11 @@ func bake(tree: SceneTree, parent_map: RID, stats: GolemStats) -> void:
 			_bake_region(tree, region, stats)
 
 
-## Можно ли уже искать путь.
+## Можно ли уже искать путь. Номер сборки не подходит: он растёт и у пустой карты, а сетка попадает
+## в неё на несколько кадров позже, чем испеклась. Поэтому смотрим, есть ли на карте хоть одна точка.
 func is_ready() -> bool:
 	return _map.is_valid() and not _regions.is_empty() and _baking_left == 0 \
-		and NavigationServer3D.map_get_iteration_id(_map) > 0
+		and NavigationServer3D.map_get_closest_point_owner(_map, Vector3.ZERO).is_valid()
 
 
 func get_map() -> RID:
@@ -57,6 +61,7 @@ func _bake_region(tree: SceneTree, source: NavigationRegion3D, stats: GolemStats
 		if entrance.name != MAIN_GATE:
 			_close(geometry, source.to_local((entrance as Node3D).global_position), stats.closed_entrance_radius)
 	var region: RID = NavigationServer3D.region_create()
+	NavigationServer3D.region_set_use_async_iterations(region, false)
 	NavigationServer3D.region_set_transform(region, source.global_transform)
 	NavigationServer3D.region_set_map(region, _map)
 	_regions.append(region)
