@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	if _walked >= _get_stats().step_length:
 		_walked = 0.0
 		_shake(_get_stats().step_shake)
-		_voice.play_step()
+		_voice.play_step(is_in_church())
 
 
 ## Своя сетка печётся в фоне. Пока её нет или голем оказался в месте, куда она не доходит,
@@ -73,6 +73,13 @@ func strike(_target: Node3D) -> void:
 		var chest: Vector3 = Vector3.UP * 0.9
 		if not is_wall_between(global_position + chest, player.global_position + chest):
 			_hunter.hit(player)
+
+
+## Метки входов смотрят наружу, поэтому внутри тот, кто стоит позади каждой из них.
+func is_in_church() -> bool:
+	var entrances: Array[Node] = get_tree().get_nodes_in_group(&"church_entrance")
+	return not entrances.is_empty() and entrances.all(func(entrance: Node) -> bool:
+		return (entrance as Node3D).to_local(global_position).z < 0.0)
 
 
 func absorbs(source: DamageInfo.Source) -> bool:
@@ -147,7 +154,7 @@ func _show_impact(impact: GolemAnimator.Impact) -> void:
 			GolemEffects.shed(self, place, Vector3.UP, 7)
 		GolemAnimator.ImpactKind.DROP:
 			GolemEffects.slam(self, ground)
-			_voice.play_step()
+			_voice.play_drop()
 			_shake(_get_stats().strike_shake)
 		GolemAnimator.ImpactKind.COLLAPSE:
 			GolemEffects.collapse(self, ground)

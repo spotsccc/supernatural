@@ -15,6 +15,12 @@
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_1.wav" id="step_1"]
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_2.wav" id="step_2"]
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_3.wav" id="step_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_indoors_1.wav" id="step_indoors_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_indoors_2.wav" id="step_indoors_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_indoors_3.wav" id="step_indoors_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/drop_1.wav" id="drop_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/drop_2.wav" id="drop_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/drop_3.wav" id="drop_3"]
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_1.wav" id="slam_1"]
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_2.wav" id="slam_2"]
 [ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_3.wav" id="slam_3"]
@@ -26,4 +32,6 @@ attack = Array[AudioStream]([ExtResource("attack_1"), ExtResource("attack_2"), E
 pain = Array[AudioStream]([ExtResource("pain_1"), ExtResource("pain_2"), ExtResource("pain_3")])
 death = Array[AudioStream]([ExtResource("death_1"), ExtResource("death_2")])
 step = Array[AudioStream]([ExtResource("step_1"), ExtResource("step_2"), ExtResource("step_3")])
+step_indoors = Array[AudioStream]([ExtResource("step_indoors_1"), ExtResource("step_indoors_2"), ExtResource("step_indoors_3")])
+drop = Array[AudioStream]([ExtResource("drop_1"), ExtResource("drop_2"), ExtResource("drop_3")])
 slam = Array[AudioStream]([ExtResource("slam_1"), ExtResource("slam_2"), ExtResource("slam_3")])

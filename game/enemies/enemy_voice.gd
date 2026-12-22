@@ -6,7 +6,6 @@ extends AudioStreamPlayer3D
 ## Пауза между вдохами спящего и между рыками настороженного, от и до, с.
 const BREATH_PAUSE := Vector2(0.2, 0.7)
 const GROWL_PAUSE := Vector2(1.5, 3.5)
-const MURMUR_PAUSE := Vector2(0.8, 2.5)
 
 var sounds: EnemySounds
 
@@ -54,7 +53,7 @@ func on_state(previous: Enemy.State, state: Enemy.State) -> void:
 			if previous == Enemy.State.WAKING:
 				_play_any(sounds.scream)
 			_loop = sounds.murmur
-			_pause = MURMUR_PAUSE
+			_pause = sounds.murmur_pause
 			if not playing and not _loop.is_empty():
 				_pause_timer.start(randf_range(0.05, 1.0))
 		Enemy.State.DEAD:
@@ -87,9 +86,14 @@ func play_absorb() -> void:
 		_play_any(sounds.absorb)
 
 
-func play_step() -> void:
+func play_step(is_indoors: bool) -> void:
 	if sounds != null:
-		_play_on_body(sounds.step)
+		_play_on_body(sounds.step_indoors if is_indoors else sounds.step)
+
+
+func play_drop() -> void:
+	if sounds != null:
+		_play_on_body(sounds.drop)
 
 
 func play_slam() -> void:

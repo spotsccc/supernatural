@@ -4,8 +4,8 @@
 
 | Звук | Записи | Коллекция |
 |---|---|---|
-| candle_out | R19-37-Steam Hiss<br>R21-27-Man Whispers | https://archive.org/details/Red_Library_Air_Industry<br>https://archive.org/details/Red_Library_Voices_Men_1 |
-| bell | R04-41-Clock Tower Bells | https://archive.org/details/Red_Library_Bells_Horns_Whistles |
-| wind | WINDDsgn Cold wind with changing tones very spooky CS USC | https://archive.org/details/SSE_Library_WIND |
+| candle_out | R19-39-Steam Hiss<br>R24-08-Single Thumps or Whacks | https://archive.org/details/Red_Library_Air_Industry<br>https://archive.org/details/Red_Library_Fights |
+| bell | R04-45-Long Bells | https://archive.org/details/Red_Library_Bells_Horns_Whistles |
+| wind | WINDTonl Spooky singing ghost wind CS USC | https://archive.org/details/SSE_Library_WIND |
 
-Из них временные, пока Ivan не выбрал: candle_out, bell, wind. Имена у них без номера варианта: новый звук кладётся поверх того же файла, а строка источников в этой таблице обновляется.
+Выбрал Ivan 2026-12-22.
