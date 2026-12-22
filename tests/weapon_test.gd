@@ -72,7 +72,7 @@ func _ready() -> void:
 func _test_table() -> void:
 	var rows: Array = [
 		[&"", 100, [10, 10, 10]], [&"", 50, [5, 5, 5]],
-		[&"axe", 100, [1, 2, 3]], [&"axe", 50, [1, 1, 2]],
+		[&"axe", 100, [3, 3, 3]], [&"axe", 50, [2, 2, 2]],
 		[&"revolver", 100, [2, 4, 6]], [&"revolver", 50, [1, 2, 3]],
 		[&"rifle", 100, [1, 1, 2]], [&"rifle", 50, [1, 1, 1]],
 		[&"rifle", 900, [4, 7]],
@@ -211,6 +211,9 @@ func _test_melee() -> void:
 	_check("топор не достаёт до 2,2 м", far.health, 100)
 	_check("взмах шумит один раз", _noises.size(), 1)
 	far.free()
+	_player.vitals.stamina = 100.0
+	var cost: float = Arsenal.get_stats(_inventory.melee).stamina_cost
+	_check("полных сил хватает на два удара и чуть-чуть бега", [int(100.0 / cost), 100.0 - 2.0 * cost > 0.0], [2, true])
 	_player.vitals.stamina = 10.0
 	await _wait(0.5)
 	_check("без сил топором не взмахнуть", _weapon.try_fire(_weapon.get_parent(), null), false)

@@ -303,6 +303,10 @@ func get_active_players() -> Array[Node3D]:
 	return players
 
 
+func get_nearest_player() -> Node3D:
+	return _nearest(get_active_players())
+
+
 func _nearest(players: Array[Node3D]) -> Node3D:
 	var best: Node3D = null
 	for player: Node3D in players:

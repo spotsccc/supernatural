@@ -86,7 +86,7 @@ func _test_waits_for_awake() -> void:
 	await _wait(2.0)
 	_check("в спящего на виду не стреляет", _bot.inventory.gun.loaded, 6)
 	enemy._hearing.wake()
-	await _wait(1.5)
+	await _wait(0.2)
 	_check("в просыпающегося тоже", _bot.inventory.gun.loaded, 6)
 	await _wait(6.0)
 	_check("проснувшегося убил", enemy.is_alive(), false)

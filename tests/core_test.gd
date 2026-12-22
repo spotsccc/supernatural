@@ -82,7 +82,6 @@ func _test_run_state() -> void:
 	RunState._process(61.0)
 	_check("Тьма через минуту", RunState.is_darkness_active(), true)
 	RunState._process(60.0)
-	RunState._process(121.0)
 	_check("третья волна", RunState.phase, RunState.Phase.WAVE_3)
 	RunState._process(121.0)
 	_check("рассвет даёт победу", RunState.outcome, RunState.Outcome.VICTORY)

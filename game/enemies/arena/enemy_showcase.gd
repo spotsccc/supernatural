@@ -75,59 +75,58 @@ func _play(scene: int) -> void:
 ## Потомок показывает свои сценки (strong_showcase.gd).
 func _play_scene(scene: int, take: int) -> void:
 	match scene:
-		1: await _play_quiet_kills(take)
-		2: await _play_chain(take)
+		1: await _play_look_around(take)
+		2: await _play_pack(take)
 		3: await _play_ghoul(take)
 		4: await _play_deaths(take)
 
 
-func _play_quiet_kills(take: int) -> void:
-	_look_from(Vector3(-2.1, 6.4, 3.6), Vector3(-2.1, 0.0, -0.7))
-	var victims: Array[WalkingEnemy] = [
-		_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.4, 0, -2.6), S.SLEEPING, 0.3),
-		_arena.spawn(EnemyArena.ZOMBIE, Vector3(-1.2, 0, -2.3), S.SLEEPING, -0.5),
-		_arena.spawn(EnemyArena.GHOUL, Vector3(-1.0, 0, 0.6), S.SLEEPING, 0.8)]
-	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.4, 0, 2.0), S.SLEEPING, 1.6)
-	var spots: Array[Vector3] = [Vector3(-2.4, 0, -3.3), Vector3(-0.1, 0, -3.2), Vector3(-0.1, 0, 0.0)]
-	for i: int in 3:
-		_add_dummy(Vector3(-2.5, 0, 5.0 + i))
-	_caption.text = "Трое крадутся к трём спящим"
-	for i: int in 3:
-		_walk(_dummies[i], [Vector3(-2.5, 0, 3.0), spots[i]], 2.0)
-	await _wait(5.0)
-	if take != _take:
-		return
-	_caption.text = "Удары в пределах секунды считаются одним шумом"
-	for victim: WalkingEnemy in victims:
-		_strike(victim)
-	await _wait(2.5)
-	_caption.text = "Четвёртый только ворочается: дом не проснулся"
-	await _wait(4.0)
-
-
-func _play_chain(take: int) -> void:
-	_look_from(Vector3(-1.4, 9.2, 5.4), Vector3(-1.4, 0.0, 0.9))
-	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.0, 0, -2.4), S.SLEEPING, 0.3)
-	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-1.0, 0, 0.0), S.SLEEPING, 1.4)
-	_arena.spawn(EnemyArena.ZOMBIE, Vector3(-0.6, 0, 2.6), S.SLEEPING, -1.2)
-	var dummy: Dummy = _add_dummy(Vector3(-3.6, 0, -1.4 + 2.0))
-	_caption.text = "Первый шум: ближние насторожились"
-	await _wait(1.0)
-	NoiseBus.report(NoiseEvent.Kind.MELEE, Vector3(-3.0, 1.0, -1.6))
+## Глазами игрока: зомби спит стоя, вурдалак на шкафу. Шум, взгляд, бросок.
+func _play_look_around(take: int) -> void:
+	var dummy: Dummy = _add_dummy(Vector3(-1.4, 0, 1.6))
+	dummy.visible = false
+	_look_from(dummy.position + Vector3(0, 1.62, 0), Vector3(-3.0, 1.3, -3.0))
+	_add_wardrobe(Vector3(-1.6, 0, -3.7))
+	_arena.spawn(EnemyArena.GHOUL, Vector3(-1.6, 2.06, -3.68), S.SLEEPING)
+	var zombie: WalkingEnemy = _arena.spawn(EnemyArena.ZOMBIE, Vector3(-3.6, 0, -2.4), S.SLEEPING, -0.9)
+	_caption.text = "Спят: зомби стоя, вурдалак на шкафу"
 	await _wait(3.0)
 	if take != _take:
 		return
-	_caption.text = "Второй шум: один просыпается, бросается в погоню и будит остальных"
-	NoiseBus.report(NoiseEvent.Kind.STEP, Vector3(-3.0, 1.0, -1.6))
-	await _wait(2.6)
-	_walk(dummy, [Vector3(-2.5, 0, 3.2), Vector3(-2.5, 0, 6.6)], 4.0)
-	await _wait(3.4)
+	_caption.text = "Скрипнул пол: зомби открыл глаза и ищет"
+	NoiseBus.report(NoiseEvent.Kind.STEP, zombie.global_position + Vector3.UP)
+	while zombie.state != S.HUNTING:
+		await get_tree().physics_frame
+		if take != _take:
+			return
+	_caption.text = "Увидел и сразу бежит"
+	await _wait(2.4)
 	if take != _take:
 		return
-	_caption.text = "Днём за порог не выходят"
-	await _wait(4.0)
-	_caption.text = "Через 5 секунд прячутся вглубь дома"
-	await _wait(4.5)
+	zombie.queue_free()
+	_caption.text = "Выстрел: вурдалак бросается без осмотра"
+	await _wait(0.8)
+	NoiseBus.report(NoiseEvent.Kind.REVOLVER, dummy.position + Vector3.UP)
+	await _wait(2.6)
+
+
+## Пачка из четырёх бежит на игрока.
+func _play_pack(take: int) -> void:
+	var dummy: Dummy = _add_dummy(Vector3(9.0, 0, 9.0))
+	dummy.visible = false
+	_look_from(dummy.position + Vector3(0, 1.62, 0), Vector3(0.0, 1.0, 9.0))
+	_caption.text = "Ночью забегают пачками по четыре"
+	for i in 4:
+		var enemy: WalkingEnemy = _arena.spawn(
+			EnemyArena.ZOMBIE, Vector3(-12.0 - 0.9 * (i % 2), 0, 8.2 + 0.55 * i), S.HUNTING, PI / 2.0)
+		enemy.start_night(dummy.position)
+	await _wait(6.0)
+
+
+func _add_wardrobe(at: Vector3) -> void:
+	var wardrobe: Node3D = (load("res://game/world/props/wardrobe.scn") as PackedScene).instantiate()
+	wardrobe.position = at
+	_arena.add_child(wardrobe)
 
 
 func _play_ghoul(take: int) -> void:
@@ -194,14 +193,6 @@ func _add_dummy(at: Vector3) -> Dummy:
 	add_child(dummy, true)
 	_dummies.append(dummy)
 	return dummy
-
-
-func _walk(dummy: Dummy, points: Array[Vector3], speed: float) -> void:
-	var tween: Tween = dummy.create_tween()
-	var from: Vector3 = dummy.position
-	for point: Vector3 in points:
-		tween.tween_property(dummy, ^"position", point, from.distance_to(point) / speed)
-		from = point
 
 
 ## Удар в голову с шумом топора.

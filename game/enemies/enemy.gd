@@ -11,8 +11,8 @@ signal state_changed(state: State)
 
 enum State {
 	SLEEPING,
-	ALERTED,  ## насторожен: ворочается и рычит
-	WAKING,   ## 2 с до крика, ещё можно убить тихо
+	ALERTED,  ## открыл глаза на шум и водит головой, ищет, кто шумел
+	WAKING,   ## увидел или ранен: короткий рывок, и погоня
 	HUNTING,
 	DEAD,
 }

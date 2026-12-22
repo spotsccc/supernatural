@@ -31,10 +31,16 @@ const FURNITURE: Dictionary = {
 const EMPTY_CHANCE: float = 0.12
 const CHEST_CHANCE: float = 0.22
 const CEILING: float = 2.8
-## Дальше этого соседи спящему не мешают, и место с поворотом выбирает зерно.
+## Дальше этого соседи спящему не мешают, и место выбирает зерно.
 const BED_SPACE: float = 1.2
 const ITEM_GAIN: float = 0.75
-const BED_ATTEMPTS: int = 16
+## Где на мебели помещается сидящий вурдалак, в осях предмета. Между шкафом и потолком 0,7 м.
+const PERCHES: Dictionary[String, Vector3] = {
+	"res://game/world/props/wardrobe.scn": Vector3(0.0, 2.06, 0.02),
+	"res://game/world/props/bookshelf.scn": Vector3(0.0, 2.07, 0.02),
+}
+## Не на каждом шкафу кто-то есть, иначе шкаф сам предупреждал бы об опасности.
+const PERCH_CHANCE: float = 0.75
 
 var interior: HouseInterior
 var rng: RandomNumberGenerator
@@ -213,66 +219,71 @@ func _shuffled(list: Array) -> Array:
 
 
 ## Места для спящих: сначала зомби, потом вурдалаки, в мировых координатах.
-## Зомби лежит вытянувшись, поэтому точку, где он задел бы соседа, пропускаем.
+## Зомби стоят где угодно. Вурдалаки сидят на шкафах, а кому шкафа не хватило, забиваются в углы.
 func get_beds(zombies: int, ghouls: int) -> Array[Transform3D]:
-	var result: Array[Transform3D] = []
-	var result_space: float = -1.0
-	for attempt in BED_ATTEMPTS:
-		var beds: Array[Transform3D] = []
-		var space: float = _lay_out(zombies, ghouls, beds)
-		if space > result_space:
-			result_space = space
-			result = beds
-		if space >= BED_SPACE:
-			break
-		# В тесном доме первые могли занять место неудачно: начинаем с других точек.
-		sleep_order.assign(_shuffled(sleep_order))
-	return result
+	var beds: Array[Transform3D] = []
+	var taken: Array[Vector3] = []
+	var perches: Array[Transform3D] = _find_perches()
+	var perched: Array[Transform3D] = []
+	for i in mini(ghouls, perches.size()):
+		if rng.randf() < PERCH_CHANCE:
+			perched.append(perches[i])
+	var corners: Array[int] = sleep_order.duplicate()
+	corners.sort_custom(func(a: int, b: int) -> bool:
+		return _corner_offset(interior.sleep_points[a]).length() < _corner_offset(interior.sleep_points[b]).length())
+	var cornered: Array[Transform3D] = []
+	for i in ghouls - perched.size():
+		var place: Vector3 = _take_place(corners, taken)
+		var away: Vector3 = -_corner_offset(place)
+		cornered.append(Transform3D(Basis(Vector3.UP, atan2(away.x, away.z)), place))
+	for i in zombies:
+		var place: Vector3 = _take_place(sleep_order, taken)
+		beds.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), place))
+	beds.append_array(perched + cornered)
+	for i in beds.size():
+		beds[i] = interior.global_transform * beds[i]
+	return beds
 
 
-## Заполняет beds и отвечает, сколько места осталось самому стеснённому.
-func _lay_out(zombies: int, ghouls: int, beds: Array[Transform3D]) -> float:
-	var worst: float = BED_SPACE
-	var bodies: Array[Vector3] = []
-	var free: Array[int] = sleep_order.duplicate()
-	for i in zombies + ghouls:
-		var is_zombie: bool = i < zombies
-		var best: float = -1.0
-		var best_index: int = -1
-		var best_yaw: float = 0.0
-		for index: int in free:
-			var point: Vector3 = interior.sleep_points[index]
-			var yaws: Array = _shuffled(Array(interior.sleep_yaws[index])) if is_zombie else [rng.randf() * TAU]
-			for yaw: float in yaws:
-				var space: float = _space_around(_spine(point, yaw, is_zombie), bodies)
-				if space > best:
-					best = space
-					best_index = index
-					best_yaw = yaw
-			if best >= BED_SPACE:
-				break
-		free.erase(best_index)
-		var place: Vector3 = interior.sleep_points[best_index]
-		bodies.append_array(_spine(place, best_yaw, is_zombie))
-		beds.append(interior.global_transform * Transform3D(Basis(Vector3.UP, best_yaw), place))
-		worst = minf(worst, best)
-	return worst
-
-
-## Точки вдоль тела: у зомби от ног до макушки, вурдалак свернулся вокруг одной.
-static func _spine(point: Vector3, yaw: float, is_zombie: bool) -> Array[Vector3]:
-	if not is_zombie:
-		return [point]
-	var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3.FORWARD
-	return [point - back * 0.3, point, point + back * 0.45, point + back * 0.85, point + back * 1.25]
-
-
-## Сколько места до соседей и до вещей на полу. Вещи меньше тела, им хватает меньшего.
-func _space_around(spine: Array[Vector3], bodies: Array[Vector3]) -> float:
-	var space: float = BED_SPACE
-	for part: Vector3 in spine:
-		for other: Vector3 in bodies:
-			space = minf(space, part.distance_to(other))
+## Первое по порядку место, где до соседей не меньше BED_SPACE. В тесном доме — самое свободное.
+func _take_place(order: Array[int], taken: Array[Vector3]) -> Vector3:
+	var best: Vector3 = interior.sleep_points[order[0]]
+	var best_space: float = -1.0
+	for index: int in order:
+		var point: Vector3 = interior.sleep_points[index]
+		var space: float = BED_SPACE
+		for other: Vector3 in taken:
+			space = minf(space, point.distance_to(other))
 		for item: Vector3 in interior.floor_points:
-			space = minf(space, part.distance_to(item) + ITEM_GAIN)
-	return space
+			space = minf(space, point.distance_to(item) + ITEM_GAIN)
+		if space > best_space:
+			best_space = space
+			best = point
+		if best_space >= BED_SPACE:
+			break
+	taken.append(best)
+	return best
+
+
+## Верх шкафов этого дома, по порядку зерна. Z смотрит в комнату.
+func _find_perches() -> Array[Transform3D]:
+	var perches: Array[Transform3D] = []
+	for prop: Node3D in root.get_children():
+		if prop.scene_file_path in PERCHES:
+			perches.append(prop.transform.translated_local(PERCHES[prop.scene_file_path]))
+	perches.assign(_shuffled(perches))
+	return perches
+
+
+## Насколько точка не дотянула до ближайшего угла своей комнаты.
+func _corner_offset(point: Vector3) -> Vector3:
+	var best := Vector3(100.0, 0.0, 100.0)
+	for i in interior.room_rects.size():
+		var rect: Rect2 = interior.room_rects[i]
+		if absf(interior.room_floors[i] - point.y) > 1.0 or not rect.grow(0.1).has_point(Vector2(point.x, point.z)):
+			continue
+		for corner: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y)]:
+			var offset := Vector3(corner.x - point.x, 0.0, corner.y - point.z)
+			if offset.length() < best.length():
+				best = offset
+	return best

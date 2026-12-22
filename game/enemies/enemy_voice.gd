@@ -48,7 +48,7 @@ func on_state(previous: Enemy.State, state: Enemy.State) -> void:
 			_pause = GROWL_PAUSE
 			_repeat()
 		Enemy.State.WAKING:
-			_play_any(sounds.growl)
+			pass  # миг тишины перед криком
 		Enemy.State.HUNTING:
 			if previous == Enemy.State.WAKING:
 				_play_any(sounds.scream)

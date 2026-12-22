@@ -13,12 +13,22 @@ const WEAVE_STOP_DISTANCE: float = 2.5
 ## Насколько далеко от сетки враг ещё считается стоящим на ней.
 const MESH_TOLERANCE: float = 1.0
 const FALL_SPEED: float = 5.0
+## Прыжок со шкафа: сколько длится, на сколько подлетает и как далеко от шкафа приземляется.
+const LEAP_TIME: float = 0.4
+const LEAP_RISE: float = 0.12
+const LEAP_DISTANCES: Array[float] = [1.8, 1.3, 0.9]
+## Ниже этой высоты враг просто сходит на пол.
+const LEAP_MIN_DROP: float = 0.5
+const LEAP_MAX_DROP: float = 3.0
 
 var _enemy: WalkingEnemy
 var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _repath_left: float = 0.0
 var _weave_time: float = randf() * 10.0
+var _leap_from: Vector3
+var _leap_to: Vector3
+var _leap_time: float = -1.0  # отрицательное — не в прыжке
 
 
 func _init(enemy: WalkingEnemy) -> void:
@@ -52,6 +62,48 @@ func spread(delta: float) -> void:
 	var push: Vector3 = _push_from_neighbors()
 	if not push.is_zero_approx():
 		shift(push.limit_length(1.0) * delta, delta)
+
+
+## Враг спал на шкафу: спрыгнуть в сторону жертвы, а если там стена, то перед собой.
+## false — прыгать не с чего или некуда.
+func try_leap(prey: Node3D) -> bool:
+	var from: Vector3 = _enemy.global_position
+	var directions: Array[Vector3] = [_flat(_enemy.global_basis.z).normalized()]
+	if prey != null:
+		directions.push_front(_flat(prey.global_position - from).normalized())
+	for direction: Vector3 in directions:
+		for distance: float in LEAP_DISTANCES:
+			var above: Vector3 = from + direction * distance + Vector3.UP * 0.3
+			if _enemy.is_wall_between(from + Vector3.UP * 0.3, above):
+				continue
+			var floor_hit: Dictionary = _enemy.cast_to_world(above, above + Vector3.DOWN * LEAP_MAX_DROP)
+			if floor_hit.is_empty() or from.y - (floor_hit["position"] as Vector3).y < LEAP_MIN_DROP:
+				continue
+			var place: Vector3 = floor_hit["position"]
+			var map: RID = _enemy.get_navigation_map()
+			if has_mesh(map) and NavigationServer3D.map_get_closest_point(map, place).distance_to(place) > 0.4:
+				continue  # там другая мебель
+			_leap_from = from
+			_leap_to = place
+			_leap_time = 0.0
+			return true
+	return false
+
+
+func is_leaping() -> bool:
+	return _leap_time >= 0.0
+
+
+func leap(delta: float) -> void:
+	_leap_time += delta
+	var part: float = minf(_leap_time / LEAP_TIME, 1.0)
+	var point: Vector3 = _leap_from.lerp(_leap_to, part)
+	# По высоте падает с ускорением, как настоящее тело.
+	point.y = lerpf(_leap_from.y, _leap_to.y, part * part) + LEAP_RISE * 4.0 * part * (1.0 - part)
+	_enemy.global_position = point
+	face(_leap_to - _leap_from, delta)
+	if part >= 1.0:
+		_leap_time = -1.0
 
 
 ## Поворот лицом к направлению. Модель смотрит в +Z.
