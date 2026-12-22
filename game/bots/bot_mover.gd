@@ -15,8 +15,9 @@ const SIDESTEP_TIME: float = 0.5
 const SIDESTEPS: Array[float] = [72.0, -72.0, 125.0, -125.0, 180.0, 100.0, -100.0]
 ## Ушли от места, где упёрлись, на столько метров — помеха позади.
 const UNSTUCK_DISTANCE: float = 1.5
-## После этого запаса сил бот не бежит: взмаху топора нужно 25.
-const SPRINT_STAMINA: float = 40.0
+## Бегом бот тратит только то, что останется сверх этих взмахов топора: днём одного, ночью двух.
+const DAY_SWINGS: float = 1.0
+const NIGHT_SWINGS: float = 2.0
 const LOOK_AHEAD: float = 1.0
 const DOOR_REACH: float = 1.6
 
@@ -76,7 +77,12 @@ func step(direction: Vector3, is_hurrying: bool = false) -> void:
 	_player.move_input = Vector2(local.x, local.z)
 	_player.wants_crouch = is_sneaking
 	_player.wants_sprint = is_hurrying and can_sprint and not is_sneaking \
-		and _player.vitals.stamina > SPRINT_STAMINA
+		and _player.vitals.stamina > _get_stamina_reserve()
+
+
+func _get_stamina_reserve() -> float:
+	var swings: float = NIGHT_SWINGS if RunState.is_night() else DAY_SWINGS
+	return swings * Arsenal.BY_ITEM[&"axe"].stamina_cost
 
 
 func get_direction() -> Vector3:

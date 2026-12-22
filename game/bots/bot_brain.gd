@@ -31,6 +31,8 @@ const DODGE_MARGIN: float = 0.5
 const WAIT_MARGIN: float = 1.2
 ## Лежачего ближе этого к голему не поднимаем.
 const GOLEM_REACH: float = 4.0
+## Не взял вещь за столько секунд — значит, не дотянуться. Иначе бот остался бы у неё до ночи один.
+const TAKE_LIMIT: float = 8.0
 
 var job: Job = Job.POST
 ## Чем занят: лежачий, предмет или свеча. Другие боты за это не возьмутся.
@@ -45,6 +47,9 @@ var _think_left: float = randf() * THINK_TIME
 var _threat_time: float = 0.0
 ## Сколько секунд видим замах, под которым стоим.
 var _danger_time: float = 0.0
+## Сколько секунд занят одной и той же вещью и какие вещи уже не дались, по id.
+var _claim_time: float = 0.0
+var _given_up: Dictionary[int, bool] = {}
 var _leader: Player
 var _is_moving_to_post: bool = false
 ## Где стоять. Меняется в _update_post.
@@ -82,6 +87,7 @@ func _physics_process(delta: float) -> void:
 		_think_left = THINK_TIME
 		_think()
 	_threat_time += delta
+	_claim_time += delta
 	_act(delta)
 	_hands.tick(delta)
 
@@ -185,6 +191,10 @@ func _is_leader_sneaking() -> bool:
 
 func _choose_job() -> void:
 	var threat_distance: float = INF if threat == null else _distance(threat)
+	# Проверяем и посреди удержания: отказ хоста бот не замечает и тут же жмёт кнопку снова.
+	if job == Job.TAKE and _claim_time > TAKE_LIMIT and is_instance_valid(claimed) and claimed is WorldItem:
+		_given_up[claimed.get_instance_id()] = true
+		_drop_job()
 	if _is_busy() and threat_distance > INTERRUPT_DISTANCE:
 		return
 	if threat_distance <= STATS.danger_distance:
@@ -224,6 +234,7 @@ func _take_job(new_job: Job, target: Node3D = null) -> void:
 	var old: Node3D = claimed if is_instance_valid(claimed) else null
 	if new_job != job or target != old:
 		_drop_job()
+		_claim_time = 0.0
 	job = new_job
 	claimed = target
 
@@ -262,7 +273,8 @@ func _find_item() -> WorldItem:
 	var best: WorldItem = null
 	for node: Node in get_tree().get_nodes_in_group(WorldItem.GROUP):
 		var item: WorldItem = node as WorldItem
-		if item == null or item.stack == null or item.is_queued_for_deletion() or _is_claimed(item):
+		if item == null or item.stack == null or item.is_queued_for_deletion() or _is_claimed(item) \
+				or _given_up.has(item.get_instance_id()):
 			continue
 		var is_gift: bool = _director.is_gift_for(item, _player)
 		if not (_hands.can_accept(item.stack) if is_gift else _hands.needs(item.stack)):
