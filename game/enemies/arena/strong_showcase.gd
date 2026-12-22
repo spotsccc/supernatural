@@ -26,6 +26,8 @@ func _play_wall_and_scream(take: int) -> void:
 	_add_dummy(Vector3(2.0, 0, 11.2))
 	_caption.text = "Увидела игрока: милое лицо становится безумным"
 	await _wait(0.25)
+	if take != _take:
+		return
 	_look_from(ghost.global_position + Vector3(0.45, 1.75, 1.5), ghost.global_position + Vector3(0.0, 1.62, 0.0))
 	await _wait(1.35)
 	if take != _take:
@@ -41,21 +43,25 @@ func _play_salt(take: int) -> void:
 	var ghost: Banshee = _arena.spawn(BANSHEE, Vector3(0, 0, 7.2), S.HUNTING)
 	_caption.text = "Обычные пули и топор проходят насквозь"
 	await _wait(2.4)
+	if take != _take:
+		return
 	for i: int in 3:
 		_shoot(ghost, "Chest", 25.0, DamageInfo.Source.REVOLVER)
 		await _wait(0.45)
-	if take != _take:
-		return
+		if take != _take:
+			return
 	SaltCircle.place(get_tree(), Vector3(0, 0, 9.6))
 	_caption.text = "Круг из соли держит её 8 секунд, и в нём ранит всё"
 	_look_from(Vector3(3.6, 2.2, 12.2), Vector3(-0.1, 0.9, 9.0))
 	ghost.start_night(FAR_ALTAR)
 	await _wait(2.6)
+	if take != _take:
+		return
 	for i: int in 3:
 		_shoot(ghost, "Chest", 60.0, DamageInfo.Source.AXE)
 		await _wait(0.7)
-	if take != _take:
-		return
+		if take != _take:
+			return
 	ghost.death_variant = 0
 	_caption.text = "Смерть первая: прогорает в пепел"
 	_shoot(ghost, "Chest", 999.0, DamageInfo.Source.AXE)
@@ -66,6 +72,8 @@ func _play_salt(take: int) -> void:
 	var second: Banshee = _arena.spawn(BANSHEE, Vector3(0.6, 0, 9.2), S.HUNTING)
 	second.death_variant = 1
 	await _wait(2.5)
+	if take != _take:
+		return
 	_shoot(second, "Head", 999.0, DamageInfo.Source.RIFLE, true)
 	await _wait(3.8)
 
@@ -75,16 +83,20 @@ func _play_golem(take: int) -> void:
 	var golem: Golem = _arena.spawn(GOLEM, Vector3(-2.0, 0, 6.4), S.HUNTING, 0.4)
 	_caption.text = "Флеш-голем"
 	await _wait(3.3)
+	if take != _take:
+		return
 	_caption.text = "Револьвер и дробовик: мокрый шлепок, крови нет"
 	for i: int in 3:
 		_shoot(golem, "Stomach" if i == 1 else "Chest", 25.0, DamageInfo.Source.REVOLVER)
 		await _wait(0.5)
-	if take != _take:
-		return
+		if take != _take:
+			return
 	_caption.text = "Винтовка ранит"
 	for i: int in 2:
 		_shoot(golem, "Chest", 130.0, DamageInfo.Source.RIFLE)
 		await _wait(0.7)
+		if take != _take:
+			return
 	_caption.text = "Удар по земле достаёт всех рядом"
 	_look_from(Vector3(4.6, 1.8, 10.2), Vector3(-0.9, 1.2, 11.2))
 	_add_dummy(Vector3(-0.4, 0, 12.6))
@@ -105,6 +117,8 @@ func _play_golem_deaths(take: int) -> void:
 			return
 		_shoot(golem, "Chest", 9999.0, DamageInfo.Source.RIFLE)
 		await _wait(4.6)
+		if take != _take:
+			return
 		golem.queue_free()
 
 
