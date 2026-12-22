@@ -97,6 +97,23 @@ func get_eyes() -> Transform3D:
 	return _head.global_transform
 
 
+## Повернуться лицом. Углы в радианах, pitch вверх. Для мозга бота: у человека обзор ведёт мышь.
+func turn_to(yaw: float, pitch: float) -> void:
+	var limit: float = deg_to_rad(MAX_PITCH)
+	rotation.y = yaw
+	_head.rotation.x = clampf(pitch, -limit, limit)
+
+
+## У всех: персонажем вышедшего игрока теперь управляет бот на хосте. Вещи и здоровье остаются.
+func hand_over_to_bot(new_name: String, new_display_name: String) -> void:
+	interactor.forget_hold()
+	name = new_name
+	display_name = new_display_name
+	set_multiplayer_authority(1)
+	($NetworkSync as NetworkTransformSync).restart()
+	velocity = Vector3.ZERO
+
+
 ## Урон принимает Vitals, а враги стучатся к игроку.
 func apply_damage(info: DamageInfo) -> void:
 	vitals.apply_damage(info)

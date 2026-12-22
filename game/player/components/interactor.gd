@@ -78,6 +78,14 @@ func stop_hold(is_release: bool = true) -> void:
 		_end.rpc_id(1)
 
 
+## Хозяин сменился: прежний уже не отпустит кнопку, поэтому отпускаем за него.
+func forget_hold() -> void:
+	is_holding = false
+	target = null
+	if multiplayer.is_server():
+		_end()
+
+
 ## Доля удержания для полоски, от 0 до 1.
 func get_progress() -> float:
 	if not is_holding or not is_instance_valid(target):

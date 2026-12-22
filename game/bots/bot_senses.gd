@@ -1,0 +1,86 @@
+class_name BotSenses
+extends RefCounted
+## Что бот видит и слышит: проснувшиеся враги, спящие, кого разбудит шум.
+## Живёт на хосте, где состояние врагов настоящее.
+
+const WALL_MASK: int = 1
+const BODY_HEIGHT: float = 1.0
+const AIM_META: StringName = &"bot_aim"
+## Спящий лежит, а насторожен или нет, для тишины неважно: оба ещё не проснулись.
+const NOT_AWAKE: Array[Enemy.State] = [Enemy.State.SLEEPING, Enemy.State.ALERTED]
+
+var _player: Player
+
+
+func _init(player: Player) -> void:
+	_player = player
+
+
+## Проснувшиеся враги, которых бот видит. Просыпающийся ещё не в счёт: он не кричал.
+func get_visible_threats(max_distance: float) -> Array[Enemy]:
+	var threats: Array[Enemy] = []
+	for enemy: Enemy in _get_enemies():
+		if enemy.state == Enemy.State.HUNTING \
+				and _player.global_position.distance_to(enemy.global_position) <= max_distance \
+				and can_see(get_aim_point(enemy)):
+			threats.append(enemy)
+	return threats
+
+
+## Разбудит ли шум кого-нибудь. margin — запас в метрах сверх настоящей слышимости.
+func would_wake(kind: NoiseEvent.Kind, point: Vector3, margin: float = 0.0) -> bool:
+	var noise := NoiseEvent.new()
+	noise.kind = kind
+	noise.position = point + Vector3.UP * Player.NOISE_HEIGHT
+	noise.radius = NoiseBus.TABLE.radius[kind] + margin
+	noise.house = House.find_at(_player.get_tree(), noise.position)
+	if noise.house == null:
+		return false
+	for enemy: Enemy in _get_enemies():
+		if enemy.state not in NOT_AWAKE:
+			continue
+		var ear: Vector3 = enemy.global_position + Vector3.UP * EnemyHearing.EAR_HEIGHT
+		if noise.is_heard_at(ear, House.find_at(_player.get_tree(), ear), NoiseBus.TABLE):
+			return true
+	return false
+
+
+## Нет ли между глазами бота и точкой стены. Игроки не мешают: они отойдут.
+func can_see(point: Vector3) -> bool:
+	return _cast(point, Player.get_all_rids(_player.get_tree())).is_empty()
+
+
+## Чиста ли линия выстрела. Пулю остановит и напарник.
+func has_clear_shot(point: Vector3) -> bool:
+	return _cast(point, [_player.get_rid()]).is_empty()
+
+
+## Куда целиться: в грудь, если у врага есть такой хитбокс. Найденный хитбокс запоминаем на враге:
+## спрашивают о нём часто, а перебирать всё тело дорого.
+static func get_aim_point(enemy: Enemy) -> Vector3:
+	if not enemy.has_meta(AIM_META):
+		enemy.set_meta(AIM_META, _find_chest(enemy))
+	var chest: Node3D = enemy.get_meta(AIM_META)
+	return chest.global_position if chest != null else enemy.global_position + Vector3.UP * BODY_HEIGHT
+
+
+static func _find_chest(enemy: Enemy) -> Node3D:
+	for node: Node in enemy.find_children("*", "StaticBody3D", true, false):
+		var hitbox: Hitbox = node as Hitbox
+		if hitbox != null and hitbox.group == Hitbox.Group.CHEST:
+			return hitbox
+	return null
+
+
+func _get_enemies() -> Array[Enemy]:
+	var enemies: Array[Enemy] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy: Enemy = node as Enemy
+		if enemy != null and enemy.is_alive() and not enemy.is_queued_for_deletion():
+			enemies.append(enemy)
+	return enemies
+
+
+func _cast(to: Vector3, excluded: Array[RID]) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(_player.get_eyes().origin, to, WALL_MASK, excluded)
+	return _player.get_world_3d().direct_space_state.intersect_ray(query)
