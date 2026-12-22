@@ -15,6 +15,8 @@ run_pair() {
 }
 
 "$GODOT" --headless --path . res://tests/core_test.tscn || exit 1
+"$GODOT" --headless --path . res://tests/night_test.tscn || exit 1
 "$GODOT" --headless --path . res://tests/player_test.tscn || exit 1
 run_pair res://tests/net_test.tscn || exit 1
+run_pair res://tests/night_test.tscn || exit 1
 run_pair res://tests/player_net_test.tscn || exit 1
