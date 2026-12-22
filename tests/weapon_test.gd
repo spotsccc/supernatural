@@ -212,10 +212,12 @@ func _test_switching() -> void:
 func _test_melee() -> void:
 	_hold(&"axe")
 	_inventory.melee.sharp_hits = 10
-	for i: int in 10:
-		var target: Target = _add_target(Hitbox.Group.CHEST, 100, 1.3)
-		await _use_once()
-		_check("заточенный топор убивает в тело", target.is_alive(), false)
+	for case: Array in [[100, 2], [50, 1], [100, 2], [50, 1], [100, 2], [100, 2]]:
+		var target: Target = _add_target(Hitbox.Group.CHEST, case[0], 1.3)
+		for hit: int in case[1]:
+			_check("%d здоровья: жив до удара %d заточенным топором" % [case[0], hit + 1], target.is_alive(), true)
+			await _use_once()
+		_check("%d здоровья: заточенный топор убивает за %d" % case, target.is_alive(), false)
 		target.free()
 	_check("заточки хватает на 10 ударов", _inventory.melee.sharp_hits, 0)
 	_noises.clear()
