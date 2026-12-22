@@ -45,6 +45,19 @@ func would_wake(kind: NoiseEvent.Kind, point: Vector3, margin: float = 0.0) -> b
 	return false
 
 
+## Есть ли спящий, на которого факел светил бы с этого расстояния.
+func would_light_up(distance: float) -> bool:
+	var chest: Vector3 = _player.torch.get_chest()
+	for enemy: Enemy in _get_enemies():
+		if enemy.state not in NOT_AWAKE or enemy is not WalkingEnemy \
+				or enemy.global_position.distance_to(chest) > distance + 2.0:
+			continue
+		var walker: WalkingEnemy = enemy as WalkingEnemy
+		if TorchSense.lights(walker, EnemyHearing.ear_of(walker), chest, distance):
+			return true
+	return false
+
+
 ## Нет ли между глазами бота и точкой стены. Игроки не мешают: пули пролетают сквозь своих.
 func can_see(point: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(

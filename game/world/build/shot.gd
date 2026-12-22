@@ -2,7 +2,7 @@ extends Node3D
 ## Снимок города без игры, чтобы смотреть на правки вида:
 ## godot --path . --write-movie кадр.png --quit-after 6 res://game/world/build/shot.tscn -- <сцена> <фаза> <x,y,z камеры> <x,y,z куда> [зерно] [угол]
 ## фаза: day, dusk, late (Тьма уже близко), night. В конце можно добавить слова:
-## in — без земли под домом, lamp — включить фонарик, enemies — враги в 2, 4, 6 и 8 метрах перед камерой.
+## in — без земли под домом, lamp — зажечь факел, enemies — враги в 2, 4, 6 и 8 метрах перед камерой.
 
 const PHASES: Dictionary[String, RunState.Phase] = {
 	"day": RunState.Phase.LOBBY, "dusk": RunState.Phase.DUSK, "late": RunState.Phase.DUSK, "night": RunState.Phase.WAVE_2,
@@ -37,9 +37,15 @@ func _ready() -> void:
 	camera.look_at_from_position(_vector(args[2]), _vector(args[3]))
 	camera.make_current()
 	if "lamp" in args:
-		var lamp := (load("res://game/player/player.tscn") as PackedScene).instantiate().get_node(^"Head/Camera3D/Flashlight").duplicate() as SpotLight3D
-		lamp.visible = true
-		camera.add_child(lamp)
+		var player := (load("res://game/player/player.tscn") as PackedScene).instantiate() as Player
+		player.name = "1"
+		player.position = _vector(args[2]) - Vector3.UP * player.stats.stand_eyes
+		var look: Vector3 = _vector(args[3]) - _vector(args[2])
+		player.rotation.y = atan2(-look.x, -look.z)
+		add_child(player)
+		player.is_torch_lit = true
+		player.turn_to(player.rotation.y, atan2(look.y, Vector2(look.x, look.z).length()))
+		player.set_physics_process(false)
 
 	if "enemies" in args:
 		var ahead: Vector3 = (_vector(args[3]) - _vector(args[2])) * Vector3(1, 0, 1)

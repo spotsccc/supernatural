@@ -4,6 +4,9 @@ extends WeaponModel
 const PUNCH_REACH: Vector3 = Vector3(-0.1, 0.06, -0.3)
 const PULL_BACK: Vector3 = Vector3(0.03, -0.02, 0.07)
 
+## В левой руке факел: бьёт только правая.
+var is_left_busy: bool = false
+
 var _is_left_next: bool = false
 var _punch_tween: Tween
 
@@ -16,7 +19,7 @@ func play_swing(stats: WeaponStats) -> void:
 		_punch_tween.kill()
 	for i: int in _hands.size():
 		_hands[i].position = _rests[i]
-	var index: int = 1 if _is_left_next else 0
+	var index: int = 1 if _is_left_next and not is_left_busy else 0
 	_is_left_next = not _is_left_next
 	var mirror: Vector3 = Vector3(-1.0, 1.0, 1.0) if index == 1 else Vector3.ONE
 	var hand: Node3D = _hands[index]

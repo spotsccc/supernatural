@@ -16,7 +16,7 @@ const DEATH: StringName = &"death"
 ## Умер, пока лежал раненым: иначе тело вскочило бы, чтобы упасть.
 const DEATH_DOWNED: StringName = &"death_downed"
 
-## Слой тел. Фонарик не отбрасывает от них тень: он висит у самой головы и упирался бы в своё же тело.
+## Слой тел. Факел не отбрасывает от них тень: он висит у самой груди и упирался бы в своё же тело.
 const BODY_LAYER: int = 1 << 2
 const BLEND: float = 0.2
 const SMOOTHING: float = 12.0
@@ -50,6 +50,7 @@ var _weapon_model: WeaponModel
 var _fist_rests: Array[Vector3] = []
 var _fists_left: float = 0.0
 var _is_mine: bool = false
+var _own_left: Node3D  # левая рука самого оружия, если оно двуручное
 
 
 ## Зовёт игрок, когда готов сам. is_mine — тело скрыто от хозяина, видна только тень.
@@ -70,6 +71,8 @@ func setup(player: Player, weapon: Weapon, head: Node3D, is_mine: bool) -> void:
 	(_model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(_aim)
 	_paint(stats.team_colors[_get_slot() % stats.team_colors.size()])
 	_set_shadow_only(is_mine)
+	if not is_mine:
+		player.torch.set_hold_shift(stats.torch_shift)
 	_show(IDLE)
 
 
@@ -166,6 +169,7 @@ func _follow_look(delta: float) -> void:
 func _hold_weapon(delta: float) -> void:
 	if _weapon_model != _weapon.get_model():
 		_take(_weapon.get_model())
+	var torch_grip: Node3D = _hold_torch()
 	var is_ready: bool = _player.vitals.is_active() and _role != REVIVE
 	var hands: float = 1.0 if is_ready else 0.0
 	if not _fist_rests.is_empty():
@@ -174,13 +178,30 @@ func _hold_weapon(delta: float) -> void:
 			_fists_left = FIST_TIME
 		hands = hands if _fists_left > 0.0 else 0.0
 	_aim.right_weight = _move_hand(_aim.right_weight, hands, _aim.right_grip, delta)
-	_aim.left_weight = _move_hand(_aim.left_weight, hands, _aim.left_grip, delta)
-	var is_two_handed: bool = _aim.left_grip != null and _fist_rests.is_empty()
+	var left: float = hands if torch_grip == null else float(is_ready)
+	_aim.left_weight = _move_hand(_aim.left_weight, left, _aim.left_grip, delta)
+	var is_two_handed: bool = _own_left != null and _fist_rests.is_empty()
 	var turn: float = -deg_to_rad(stats.two_handed_turn) * _aim.left_weight if is_two_handed else 0.0
 	_aim.torso_turn = lerpf(_aim.torso_turn, turn, 1.0 - exp(-SMOOTHING * delta))
 	# Пока поднимает напарника, руки заняты им. У своего игрока оружие от первого лица не трогаем.
 	if not _is_mine:
 		_weapon.visible = is_ready
+
+
+## Свободная левая рука держит факел, а с двуручным оружием он висит на лямке.
+## Кулакам левая рука нужна только для удара, поэтому бьёт одна правая.
+func _hold_torch() -> Node3D:
+	var torch: HandTorch = _player.torch
+	torch.is_strapped = _own_left != null and _fist_rests.is_empty()
+	var grip: Node3D = torch.get_grip()
+	var goal: Node3D = grip if grip != null else _own_left
+	if _aim.left_grip != goal:
+		_aim.left_grip = goal
+		_aim.left_weight = 0.0
+	if not _fist_rests.is_empty():
+		_weapon_model.set(&"is_left_busy", grip != null)
+		_own_left.visible = _is_mine and grip == null
+	return grip
 
 
 func _move_hand(weight: float, goal: float, grip: Node3D, delta: float) -> float:
@@ -193,14 +214,15 @@ func _take(model: WeaponModel) -> void:
 	_fist_rests.clear()
 	_fists_left = 0.0
 	_aim.right_grip = _find_hand(["Hand", "Rig/Hand", "RightHand"])
-	_aim.left_grip = _find_hand(["LeftHand", "Rig/LeftHand"])
-	for grip: Node3D in [_aim.right_grip, _aim.left_grip]:
+	_own_left = _find_hand(["LeftHand", "Rig/LeftHand"])
+	_aim.left_grip = _own_left
+	for grip: Node3D in [_aim.right_grip, _own_left]:
 		if grip != null and not _is_mine:
 			grip.visible = false
 	if not _is_mine:
-		_weapon.set_hold_shift(stats.one_handed_shift if _aim.left_grip == null else stats.two_handed_shift)
+		_weapon.set_hold_shift(stats.one_handed_shift if _own_left == null else stats.two_handed_shift)
 	if model != null and model.has_node(^"RightHand"):
-		_fist_rests = [_aim.right_grip.position, _aim.left_grip.position]
+		_fist_rests = [_aim.right_grip.position, _own_left.position]
 
 
 func _find_hand(paths: Array[String]) -> Node3D:
@@ -214,7 +236,7 @@ func _find_hand(paths: Array[String]) -> Node3D:
 
 func _is_punching() -> bool:
 	return not _aim.right_grip.position.is_equal_approx(_fist_rests[0]) \
-		or not _aim.left_grip.position.is_equal_approx(_fist_rests[1])
+		or not _own_left.position.is_equal_approx(_fist_rests[1])
 
 
 # ---------- Вид ----------

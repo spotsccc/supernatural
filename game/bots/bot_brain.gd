@@ -31,6 +31,8 @@ const DODGE_MARGIN: float = 0.5
 const WAIT_MARGIN: float = 1.2
 ## Лежачего ближе этого к голему не поднимаем.
 const GOLEM_REACH: float = 4.0
+## Погасив факел, зажигаем его снова на столько метров дальше от спящего, чтобы не мигать.
+const TORCH_GAP: float = 0.8
 
 var job: Job = Job.POST
 ## Чем занят: лежачий, предмет или свеча. Другие боты за это не возьмутся.
@@ -106,6 +108,7 @@ func _think() -> void:
 	_update_post()
 	_choose_threat()
 	_update_pace()
+	_update_torch()
 	_choose_job()
 
 
@@ -176,6 +179,13 @@ func _update_pace() -> void:
 		or _senses.would_wake(NoiseEvent.Kind.STEP, ahead, margin)
 	_mover.can_sprint = not _senses.would_wake(NoiseEvent.Kind.RUN, here, margin) \
 		and not _senses.would_wake(NoiseEvent.Kind.RUN, ahead, margin)
+
+
+## Факел жжёт вместе с ведущим, но рядом со спящими гасит: будить дом решает человек.
+func _update_torch() -> void:
+	var margin: float = STATS.torch_margin + (0.0 if _player.is_torch_lit else TORCH_GAP)
+	_player.is_torch_lit = _leader != null and _leader.is_torch_lit \
+		and not _senses.would_light_up(EnemyHearing.RULES.torch_distance + margin)
 
 
 func _is_leader_sneaking() -> bool:
@@ -391,7 +401,6 @@ func _use(target: Node3D, place: Vector3, delta: float) -> void:
 
 
 func _hold_post(delta: float) -> void:
-	_player.is_flashlight_on = _leader != null and _leader.is_flashlight_on
 	var left: float = BotMover.flat(_post - _player.global_position).length()
 	if _is_following_leader():
 		# Ведущий движется каждый кадр, а не только когда мы думаем.
