@@ -103,6 +103,8 @@ func _test_bot() -> void:
 	_player = _add_player(1, SPOT + Vector3(6.0, 0.05, 0.0))
 	var bot: Player = _add_player(-2, SPOT + Vector3(5.0, 0.05, 1.5))
 	Bots.add_brain(bot)
+	# Общий материал выключил бы z_clip и у себя: пламя пропадало бы в стене.
+	_check("у своего факела пламя не тонет в стене, у чужого обычное", [_get_z_clip(_player), _get_z_clip(bot)], [0.2, 1.0])
 	_player.is_torch_lit = true
 	await _wait(1.0)
 	_check("бот зажигает факел вместе с ведущим", bot.is_torch_lit, true)
@@ -116,6 +118,12 @@ func _test_bot() -> void:
 	_player.is_torch_lit = false
 	await _wait(0.5)
 	_check("ведущий погасил, бот тоже", bot.is_torch_lit, false)
+
+
+func _get_z_clip(player: Player) -> float:
+	var fire: MeshInstance3D = player.get_node(^"Head/Camera3D/TorchHolder/TorchView/Flame/Mesh")
+	var material: ShaderMaterial = fire.mesh.surface_get_material(0)
+	return snappedf(material.get_shader_parameter(&"z_clip"), 0.01)
 
 
 func _add_player(id: int, at: Vector3) -> Player:

@@ -83,6 +83,7 @@ light_color = Color(1, 0.6, 0.28, 1)
 light_energy = 2.6
 light_cull_mask = 4294967289
 shadow_enabled = true
+shadow_blur = 2.0
 omni_range = 3.4
 omni_attenuation = 0.3
 script = ExtResource("flame_light")
