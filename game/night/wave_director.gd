@@ -130,9 +130,14 @@ func _plan_night() -> void:
 	for i in stats.forest_ghouls:
 		_add_waiting(kinds, Waiting.new(stats.ghoul_scene.resource_path))
 	var packs: Array[Array] = _make_packs(kinds)
+	var sizes: Array[int] = split(packs.size(), stats.wave_shares)
+	# Неполную пачку выпускаем вместе с сильным врагом. Иначе ночь могла начаться с одного зомби
+	# и полминуты тишины после него.
+	if not packs.is_empty() and packs.back().size() < stats.pack_size:
+		packs.insert(packs.size() - sizes.back(), packs.pop_back())
 	_waves.clear()
 	var from: int = 0
-	for size: int in split(packs.size(), stats.wave_shares):
+	for size: int in sizes:
 		_waves.append(packs.slice(from, from + size))
 		from += size
 
@@ -141,7 +146,8 @@ static func _add_waiting(kinds: Dictionary[String, Array], waiting: Waiting) -> 
 	(kinds.get_or_add(waiting.scene_path, []) as Array).append(waiting)
 
 
-## Полные пачки одного вида. Остатки разных видов складываются вместе, чтобы не приходили по одному.
+## Полные пачки одного вида вразнобой. Остатки разных видов складываются вместе, чтобы не приходили
+## по одному. Неполная пачка бывает только одна, она стоит последней.
 func _make_packs(kinds: Dictionary[String, Array]) -> Array[Array]:
 	var packs: Array[Array] = []
 	var rest: Array = []
@@ -151,9 +157,12 @@ func _make_packs(kinds: Dictionary[String, Array]) -> Array[Array]:
 		for i in range(0, full, stats.pack_size):
 			packs.append(members.slice(i, i + stats.pack_size))
 		rest.append_array(members.slice(full))
-	for i in range(0, rest.size(), stats.pack_size):
+	var full_rest: int = rest.size() - rest.size() % stats.pack_size
+	for i in range(0, full_rest, stats.pack_size):
 		packs.append(rest.slice(i, i + stats.pack_size))
 	packs.shuffle()
+	if full_rest < rest.size():
+		packs.append(rest.slice(full_rest))
 	return packs
 
 
