@@ -243,7 +243,7 @@ func _test_melee() -> void:
 
 ## Взмахи идут по очереди, третий отбрасывает сильнее. Урон у всех один. После паузы счёт сначала.
 func _test_swings() -> void:
-	await _wait(3.2)
+	await _wait(5.2)
 	_hold(&"axe")
 	var target: Target = _add_target(Hitbox.Group.CHEST, 1000, 1.3)
 	var knocks: Array[float] = []
@@ -253,11 +253,25 @@ func _test_swings() -> void:
 		await _use_once()
 		knocks.append(target.last.knockback)
 		damages.append(before - target.health)
-		if i == 3:
-			await _wait(3.2)
 	_check("третий взмах отбрасывает сильнее", knocks, [1.5, 1.5, 3.0, 1.5, 1.5] as Array[float])
 	_check("урон у всех взмахов один", damages, [34, 34, 34, 34, 34] as Array[int])
 	target.free()
+	await _wait(5.2)
+	# Долгий бой на своих силах: ждём их перед каждым ударом, а счёт взмахов не сбивается.
+	_player.vitals.stamina = 100.0
+	var order: Array[int] = []
+	while order.size() < 7:
+		await get_tree().process_frame
+		if _weapon.is_ready() and _weapon.try_fire(_weapon.get_parent(), null):
+			order.append(_weapon.get("_swing_index"))
+			_weapon.release_trigger()
+	_check("взмахи чередуются и у уставшего", order, [0, 1, 2, 0, 1, 2, 0] as Array[int])
+	await _wait(6.5)
+	_player.vitals.stamina = 100.0
+	_weapon.try_fire(_weapon.get_parent(), null)
+	_weapon.release_trigger()
+	_check("после паузы снова первый", _weapon.get("_swing_index"), 0)
+	await _wait(1.3)
 
 
 ## Толчок не тратит силы, но больше трёх подряд не выйдет. Сквозь стену и за спину не достаёт.
