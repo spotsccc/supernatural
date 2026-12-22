@@ -2,13 +2,14 @@ class_name Chest
 extends Interactable
 ## Сундук. Открывается один раз. Что внутри, знает только хост: он выкладывает вещи при открытии.
 
-const OPEN_ANGLE: float = deg_to_rad(-108.0)
+## Сундук стоит у стены: сильнее крышку не откинуть, она уйдёт в стену.
+const OPEN_ANGLE: float = deg_to_rad(-62.0)
 const OPEN_TIME: float = 0.5
 ## Где лежат вещи внутри, в осях сундука.
 const INSIDE: Vector3 = Vector3(0.0, 0.42, 0.05)
 const SPREAD: float = 0.32
 
-## Только у хоста: кладёт TownFiller.
+## Только у хоста: кладёт Town.
 var stacks: Array[ItemStack] = []
 var is_open: bool = false
 

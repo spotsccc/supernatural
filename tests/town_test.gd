@@ -42,6 +42,7 @@ func _ready() -> void:
 	var share: float = float(big_houses) / count
 	_check("доля городов с большим домом около 35 %%, вышло %.2f" % share, absf(share - 0.35) < 0.12 or count < 100, true)
 	_test_repeat()
+	await _test_hands()
 	await _test_walk()
 	print("Город, зёрен %d: " % count, "всё сошлось" if _failed == 0 else "ошибок %d" % _failed)
 	get_tree().quit(mini(_failed, 1))
@@ -213,6 +214,33 @@ func _test_walk() -> void:
 		for walker: Dictionary in walkers:
 			_step(walker)
 	_check("все прошли свои маршруты за 4 минуты", left > 0, true)
+
+
+## Сундуки отдают всё, что в них лежало, двери открываются и закрываются.
+func _test_hands() -> void:
+	var player := Node3D.new()
+	add_child(player)
+	var items: Node = _town.get_node(^"Items")
+	for chest: Chest in _town.find_children("*", "Chest", true, false):
+		var inside: int = chest.stacks.size()
+		var before: int = items.get_child_count()
+		chest.interact(player, false)
+		_check("%s открыт" % chest.name, chest.is_open, true)
+		_check("%s: вещи выложены" % chest.name, items.get_child_count() - before, inside)
+	for door: Door in _town.find_children("*", "Door", true, false):
+		if door.is_broken:
+			continue
+		var was_open: bool = door.is_open
+		player.global_position = door.get_center() + door.global_basis.z
+		door.interact(player, false)
+		_check("%s переключилась" % door.name, door.is_open, not was_open)
+	await get_tree().create_timer(1.0).timeout
+	for item: WorldItem in items.get_children():
+		_check("%s из сундука можно взять" % item.stack.id, _can_take(item.global_position), true)
+	player.free()
+	# Дальше ходят проверочные тела: двери им открыть некому.
+	for door: Door in _town.find_children("*", "Door", true, false):
+		door.reset(true, false)
 
 
 func _walker(title: String, from: Vector3, goals: Array[Vector3]) -> Dictionary:
