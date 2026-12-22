@@ -41,7 +41,7 @@ func _ready() -> void:
 	for test: Callable in [
 		_test_three_quiet_kills, _test_chain, _test_merge_and_calm, _test_loud_shot,
 		_test_quiet_kill_while_waking, _test_wound_wakes, _test_hunt_and_attack, _test_threshold,
-		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death,
+		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death, _test_death_before_health,
 		_test_scream_moment, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
 	]:
 		await _start()
@@ -350,6 +350,17 @@ func _test_voice() -> void:
 	_check("раненый кричит от боли", voice.stream in enemy.sounds.pain, true)
 	enemy.take_damage(999)
 	_check("умирая, хрипит", voice.playing and voice.stream in enemy.sounds.death, true)
+
+
+## У клиента сообщение о смерти может прийти раньше здоровья: ходьба не должна перебить падение.
+func _test_death_before_health() -> void:
+	var enemy: WalkingEnemy = _arena.spawn(EnemyArena.ZOMBIE, Vector3(0, 0, 10), S.HUNTING)
+	enemy.set_physics_process(false)
+	await _wait(0.5)
+	enemy._fall(enemy.global_position + Vector3.UP, Vector3.BACK, 0.8, &"death_b")
+	await _wait(0.3)
+	var player: AnimationPlayer = enemy.get_node(^"Model").find_child("AnimationPlayer", true, false)
+	_check("падает, хотя здоровье ещё не пришло", player.current_animation, "death_b")
 
 
 # --- Помощники ---
