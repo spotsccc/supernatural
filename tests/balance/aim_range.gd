@@ -37,6 +37,8 @@ func _ready() -> void:
 	world.get_node(^"Players").add_child(_bot)
 	var gun := StringName(_get_arg("gun", "revolver"))
 	Bots.add_brain(_bot)
+	if _get_arg("aim", "") == "head":
+		(_bot.get_node(^"BotBrain") as BotBrain)._hands.is_aiming_at_head = true
 	NoiseBus.noise_made.connect(_on_noise)
 	var altar: Altar = get_tree().get_first_node_in_group(Altar.GROUP)
 	for i in TARGETS:
