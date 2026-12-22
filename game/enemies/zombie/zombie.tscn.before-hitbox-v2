@@ -1,0 +1,377 @@
+[gd_scene format=3 uid="uid://cvqgtlb77d55c"]
+
+[ext_resource type="Script" uid="uid://dr5irctn744nx" path="res://game/enemies/zombie/zombie_body.gd" id="body"]
+[ext_resource type="Script" uid="uid://bl2x28qlai5xa" path="res://game/enemies/zombie/hitbox.gd" id="hitbox"]
+[ext_resource type="PackedScene" uid="uid://ecw0xorvws4p" path="res://game/enemies/zombie/zombie.glb" id="model"]
+[ext_resource type="Script" uid="uid://c7m3kfi2psdrn" path="res://game/network/network_transform_sync.gd" id="netsync"]
+[ext_resource type="Script" uid="uid://hpf5kra7hkim" path="res://game/enemies/zombie/zombie.gd" id="script"]
+
+[sub_resource type="CapsuleShape3D" id="hb_Hips"]
+radius = 0.156
+height = 0.3224
+
+[sub_resource type="CapsuleShape3D" id="hb_Spine02"]
+radius = 0.132
+height = 0.274
+
+[sub_resource type="CapsuleShape3D" id="hb_Spine01"]
+radius = 0.144
+height = 0.298
+
+[sub_resource type="CapsuleShape3D" id="hb_Spine"]
+radius = 0.12
+height = 0.25
+
+[sub_resource type="CapsuleShape3D" id="hb_neck"]
+radius = 0.06
+height = 0.13
+
+[sub_resource type="CapsuleShape3D" id="hb_Head"]
+radius = 0.102
+height = 0.2915
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftArm"]
+radius = 0.054
+height = 0.28
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftForeArm"]
+radius = 0.048
+height = 0.2817
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftHand"]
+radius = 0.06933594
+height = 0.22024453
+
+[sub_resource type="CapsuleShape3D" id="hb_RightArm"]
+radius = 0.054
+height = 0.2828
+
+[sub_resource type="CapsuleShape3D" id="hb_RightForeArm"]
+radius = 0.048
+height = 0.2811
+
+[sub_resource type="CapsuleShape3D" id="hb_RightHand"]
+radius = 0.048
+height = 0.1192
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftUpLeg"]
+radius = 0.084
+height = 0.3956
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftLeg"]
+radius = 0.066
+height = 0.3918
+
+[sub_resource type="CapsuleShape3D" id="hb_LeftFoot"]
+radius = 0.054
+height = 0.1796
+
+[sub_resource type="CapsuleShape3D" id="hb_RightUpLeg"]
+radius = 0.084
+height = 0.3897
+
+[sub_resource type="CapsuleShape3D" id="hb_RightLeg"]
+radius = 0.066
+height = 0.4025
+
+[sub_resource type="CapsuleShape3D" id="hb_RightFoot"]
+radius = 0.054
+height = 0.1768
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.3
+height = 1.7
+
+[sub_resource type="SceneReplicationConfig" id="state_config"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:walk_index")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="Zombie" type="AnimatableBody3D" unique_id=1630208828]
+collision_layer = 8
+sync_to_physics = false
+script = ExtResource("script")
+
+[node name="Model" parent="." unique_id=845055457 instance=ExtResource("model")]
+
+[node name="char1" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="0" unique_id=14271485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.574128e-05, 0.0011385679, -0.000269413)
+
+[node name="Hitbox_Hips" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="1" unique_id=107008148]
+bone_name = "Hips"
+bone_idx = 0
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_Hips" unique_id=1229943419]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.13, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_Hips/Box" unique_id=710888138]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_Hips")
+
+[node name="Hitbox_Spine02" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="2" unique_id=1490111661]
+bone_name = "Spine02"
+bone_idx = 1
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine02" unique_id=1953526514]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.11, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine02/Box" unique_id=1527626796]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_Spine02")
+
+[node name="Hitbox_Spine01" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="3" unique_id=71374608]
+bone_name = "Spine01"
+bone_idx = 2
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine01" unique_id=2048230392]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.12, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine01/Box" unique_id=1328385377]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_Spine01")
+
+[node name="Hitbox_Spine" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="4" unique_id=1033882730]
+bone_name = "Spine"
+bone_idx = 3
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine" unique_id=452503824]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.1, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_Spine/Box" unique_id=2094581063]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_Spine")
+
+[node name="Hitbox_neck" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="5" unique_id=483723761]
+bone_name = "neck"
+bone_idx = 4
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_neck" unique_id=501668332]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.05, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+damage_multiplier = 1.5
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_neck/Box" unique_id=697337609]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_neck")
+
+[node name="Hitbox_Head" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="6" unique_id=1049329550]
+bone_name = "Head"
+bone_idx = 5
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_Head" unique_id=544478939]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.12536, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+damage_multiplier = 2.0
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_Head/Box" unique_id=1337626557]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_Head")
+
+[node name="Hitbox_LeftArm" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="7" unique_id=1012699792]
+bone_name = "LeftArm"
+bone_idx = 9
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftArm" unique_id=2009177928]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.1292, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftArm/Box" unique_id=1227528556]
+transform = Transform3D(0.99026805, 0.1391731, -6.0834497e-09, 0, -4.371139e-08, -1, -0.1391731, 0.99026805, -4.328599e-08, 0, 0, 0)
+shape = SubResource("hb_LeftArm")
+
+[node name="Hitbox_LeftForeArm" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="8" unique_id=1856223120]
+bone_name = "LeftForeArm"
+bone_idx = 10
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftForeArm" unique_id=872939815]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.13124, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftForeArm/Box" unique_id=1555269711]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_LeftForeArm")
+
+[node name="Hitbox_LeftHand" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="9" unique_id=2121033826]
+bone_name = "LeftHand"
+bone_idx = 11
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftHand" unique_id=1118684034]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.05, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftHand/Box" unique_id=238630887]
+transform = Transform3D(1, -7.1898103e-06, -2.9802322e-08, -1.4901161e-07, -2.9206276e-06, -1, -1.1175871e-07, 0.99999964, 0, -1.7881393e-07, 1.1920929e-07, -0.05052209)
+shape = SubResource("hb_LeftHand")
+
+[node name="Hitbox_RightArm" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="10" unique_id=1350315257]
+bone_name = "RightArm"
+bone_idx = 13
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightArm" unique_id=1252399365]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.13062, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightArm/Box" unique_id=1474180744]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightArm")
+
+[node name="Hitbox_RightForeArm" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="11" unique_id=1394569539]
+bone_name = "RightForeArm"
+bone_idx = 14
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightForeArm" unique_id=398442190]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.13094, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightForeArm/Box" unique_id=828128425]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightForeArm")
+
+[node name="Hitbox_RightHand" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="12" unique_id=725213438]
+bone_name = "RightHand"
+bone_idx = 15
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightHand" unique_id=2063047875]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.05, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightHand/Box" unique_id=1690649003]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightHand")
+
+[node name="Hitbox_LeftUpLeg" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="13" unique_id=550012098]
+bone_name = "LeftUpLeg"
+bone_idx = 16
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftUpLeg" unique_id=129596090]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.18102, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftUpLeg/Box" unique_id=568217893]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_LeftUpLeg")
+
+[node name="Hitbox_LeftLeg" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="14" unique_id=1059979400]
+bone_name = "LeftLeg"
+bone_idx = 17
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftLeg" unique_id=658351158]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.18268, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftLeg/Box" unique_id=1466932729]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_LeftLeg")
+
+[node name="Hitbox_LeftFoot" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="15" unique_id=1539524877]
+bone_name = "LeftFoot"
+bone_idx = 18
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftFoot" unique_id=2136821379]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.07898, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_LeftFoot/Box" unique_id=1702001697]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_LeftFoot")
+
+[node name="Hitbox_RightUpLeg" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="16" unique_id=1402598192]
+bone_name = "RightUpLeg"
+bone_idx = 20
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightUpLeg" unique_id=1812394041]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.17806, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightUpLeg/Box" unique_id=1904945489]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightUpLeg")
+
+[node name="Hitbox_RightLeg" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="17" unique_id=975913738]
+bone_name = "RightLeg"
+bone_idx = 21
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightLeg" unique_id=1962899080]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.18804, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightLeg/Box" unique_id=776098606]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightLeg")
+
+[node name="Hitbox_RightFoot" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D" parent_id_path=PackedInt32Array(845055457, 1398846023) index="18" unique_id=1474764201]
+bone_name = "RightFoot"
+bone_idx = 22
+
+[node name="Box" type="StaticBody3D" parent="Model/Armature/Skeleton3D/Hitbox_RightFoot" unique_id=1838209123]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.07761, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("hitbox")
+
+[node name="Shape" type="CollisionShape3D" parent="Model/Armature/Skeleton3D/Hitbox_RightFoot/Box" unique_id=1419340171]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("hb_RightFoot")
+
+[node name="Body" type="Node" parent="." unique_id=1849654902]
+script = ExtResource("body")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=33445540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+visible = false
+shape = SubResource("body_shape")
+
+[node name="HealthLabel" type="Label3D" parent="." unique_id=698552168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
+billboard = 1
+text = "100 / 100"
+font_size = 48
+
+[node name="NetworkSync" type="MultiplayerSynchronizer" parent="." unique_id=2141545171]
+script = ExtResource("netsync")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="." unique_id=977161931]
+replication_config = SubResource("state_config")
+
+[editable path="Model"]

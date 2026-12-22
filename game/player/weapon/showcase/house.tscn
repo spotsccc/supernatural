@@ -1,0 +1,211 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://game/player/weapon/showcase/wood.tres" id="wood"]
+[ext_resource type="Material" path="res://game/player/weapon/showcase/plaster.tres" id="plaster"]
+[ext_resource type="Material" path="res://game/player/weapon/showcase/stone.tres" id="stone"]
+[ext_resource type="Material" path="res://game/player/weapon/showcase/roof.tres" id="roof"]
+
+[sub_resource type="StandardMaterial3D" id="black"]
+albedo_color = Color(0.01, 0.014, 0.016, 1)
+roughness = 0.25
+
+[node name="House" type="CSGCombiner3D"]
+use_collision = true
+
+[node name="Walls" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+size = Vector3(6.0, 5.0, 5.6)
+material = ExtResource("plaster")
+
+[node name="Base" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+size = Vector3(6.16, 0.6, 5.76)
+material = ExtResource("stone")
+
+[node name="Beam1" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 2.7, -2.7)
+size = Vector3(0.16, 4.5, 0.2)
+material = ExtResource("wood")
+
+[node name="Beam2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 2.7, -0.95)
+size = Vector3(0.16, 4.5, 0.2)
+material = ExtResource("wood")
+
+[node name="Beam3" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 2.7, 0.95)
+size = Vector3(0.16, 4.5, 0.2)
+material = ExtResource("wood")
+
+[node name="Beam4" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 2.7, 2.7)
+size = Vector3(0.16, 4.5, 0.2)
+material = ExtResource("wood")
+
+[node name="Beam5" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.04, 0.68, 0)
+size = Vector3(0.18, 0.2, 5.699999999999999)
+material = ExtResource("wood")
+
+[node name="Beam6" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.04, 2.7, 0)
+size = Vector3(0.18, 0.2, 5.699999999999999)
+material = ExtResource("wood")
+
+[node name="Beam7" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.04, 4.9, 0)
+size = Vector3(0.18, 0.2, 5.699999999999999)
+material = ExtResource("wood")
+
+[node name="Beam8" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.84805, -0.52992, 0, 0.52992, 0.84805, 3.03, 3.8, -1.82)
+size = Vector3(0.13, 2.2, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam9" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.84805, 0.52992, 0, -0.52992, 0.84805, 3.03, 3.8, 1.82)
+size = Vector3(0.13, 2.2, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam10" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.78801, 0.61566, 0, -0.61566, 0.78801, 3.03, 1.7, -1.82)
+size = Vector3(0.13, 2.2, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam11" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 2.7, 2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam12" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam13" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.7, 2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam14" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 2.83)
+size = Vector3(6.0, 0.2, 0.18)
+material = ExtResource("wood")
+
+[node name="Beam15" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.9, 2.83)
+size = Vector3(6.0, 0.2, 0.18)
+material = ExtResource("wood")
+
+[node name="Beam16" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 2.7, -2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam17" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam18" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.7, -2.83)
+size = Vector3(0.2, 4.5, 0.16)
+material = ExtResource("wood")
+
+[node name="Beam19" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -2.83)
+size = Vector3(6.0, 0.2, 0.18)
+material = ExtResource("wood")
+
+[node name="Beam20" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.9, -2.83)
+size = Vector3(6.0, 0.2, 0.18)
+material = ExtResource("wood")
+
+[node name="Win1Hole" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 3.8, 0)
+size = Vector3(0.08, 1.0, 0.8)
+material = SubResource("black")
+
+[node name="Win1V" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 3.8, 0)
+size = Vector3(0.12, 1.0, 0.06)
+material = ExtResource("wood")
+
+[node name="Win1H" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 3.8, 0)
+size = Vector3(0.12, 0.06, 0.8)
+material = ExtResource("wood")
+
+[node name="Win1Shutter0" type="CSGBox3D" parent="."]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 3.15, 3.8, -0.64)
+size = Vector3(0.05, 1.05, 0.42)
+material = ExtResource("wood")
+
+[node name="Win1Shutter2" type="CSGBox3D" parent="."]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, 3.15, 3.8, 0.64)
+size = Vector3(0.05, 1.05, 0.42)
+material = ExtResource("wood")
+
+[node name="Win2Hole" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 1.75, 1.82)
+size = Vector3(0.08, 1.0, 0.8)
+material = SubResource("black")
+
+[node name="Win2V" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.75, 1.82)
+size = Vector3(0.12, 1.0, 0.06)
+material = ExtResource("wood")
+
+[node name="Win2H" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.75, 1.82)
+size = Vector3(0.12, 0.06, 0.8)
+material = ExtResource("wood")
+
+[node name="Win2Shutter0" type="CSGBox3D" parent="."]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 3.15, 1.75, 1.18)
+size = Vector3(0.05, 1.05, 0.42)
+material = ExtResource("wood")
+
+[node name="Win2Shutter2" type="CSGBox3D" parent="."]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, 3.15, 1.75, 2.46)
+size = Vector3(0.05, 1.05, 0.42)
+material = ExtResource("wood")
+
+[node name="Door" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 1.05, 0)
+size = Vector3(0.1, 2.0, 1.1)
+material = ExtResource("wood")
+
+[node name="DoorFrame" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 2.12, 0)
+size = Vector3(0.2, 0.16, 1.4)
+material = ExtResource("wood")
+
+[node name="Step" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.33, 0.1, 0)
+size = Vector3(0.7, 0.2, 1.5)
+material = ExtResource("stone")
+
+[node name="Chimney" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 7.3, 1.2)
+size = Vector3(0.7, 2.2, 0.7)
+material = ExtResource("stone")
+
+[node name="Beam21" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.03, 6.3, 0)
+size = Vector3(0.14, 2.6, 0.18)
+material = ExtResource("wood")
+
+[node name="Roof" type="CSGPolygon3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.45, 4.85, 0)
+polygon = PackedVector2Array(-3.3499999999999996, -0.35, -3.3499999999999996, -0.2, 0, 3.0, 3.3499999999999996, -0.2, 3.3499999999999996, -0.35, 0, 2.8)
+depth = 6.9
+material = ExtResource("roof")
+
+[node name="Gable" type="CSGPolygon3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.0, 4.95, 0)
+polygon = PackedVector2Array(-2.8, 0, 0, 2.7, 2.8, 0)
+depth = 6.0
+material = ExtResource("plaster")
+

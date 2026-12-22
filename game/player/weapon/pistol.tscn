@@ -1,0 +1,282 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon.gd" id="script"]
+[ext_resource type="Resource" path="res://game/player/weapon/pistol_stats.tres" id="stats"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/bullet_hole.tscn" id="hole"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/shot.wav" id="shot"]
+[ext_resource type="Resource" path="res://game/player/weapon/revolver_stats.tres" id="juicy_stats"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/muzzle_blast.tscn" id="blast"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/bullet_impact.tscn" id="impact"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_1.wav" id="boom1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_2.wav" id="boom2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/revolver_shot_3.wav" id="boom3"]
+[ext_resource type="Texture2D" path="res://game/player/weapon/fx/smoke.png" id="smoke"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/revolver.glb" id="revolver"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
+[ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
+
+[sub_resource type="StandardMaterial3D" id="steel"]
+albedo_color = Color(0.1, 0.1, 0.11, 1)
+metallic = 0.8
+roughness = 0.35
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="StandardMaterial3D" id="grip"]
+albedo_color = Color(0.06, 0.055, 0.05, 1)
+metallic = 0
+roughness = 0.9
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="BoxMesh" id="Slide"]
+material = SubResource("steel")
+size = Vector3(0.03, 0.034, 0.19)
+
+[sub_resource type="BoxMesh" id="Frame"]
+material = SubResource("grip")
+size = Vector3(0.026, 0.024, 0.16)
+
+[sub_resource type="BoxMesh" id="Grip"]
+material = SubResource("grip")
+size = Vector3(0.028, 0.11, 0.044)
+
+[sub_resource type="BoxMesh" id="TriggerGuard"]
+material = SubResource("steel")
+size = Vector3(0.012, 0.006, 0.05)
+
+[sub_resource type="BoxMesh" id="Trigger"]
+material = SubResource("steel")
+size = Vector3(0.007, 0.022, 0.006)
+
+[sub_resource type="BoxMesh" id="FrontSight"]
+material = SubResource("steel")
+size = Vector3(0.004, 0.008, 0.008)
+
+[sub_resource type="BoxMesh" id="RearSightL"]
+material = SubResource("steel")
+size = Vector3(0.006, 0.008, 0.008)
+
+[sub_resource type="BoxMesh" id="RearSightR"]
+material = SubResource("steel")
+size = Vector3(0.006, 0.008, 0.008)
+
+[sub_resource type="BoxMesh" id="Barrel"]
+material = SubResource("grip")
+size = Vector3(0.014, 0.014, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="flash"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(1, 0.72, 0.3, 0.9)
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="PrismMesh" id="FlashSpike"]
+material = SubResource("flash")
+size = Vector3(0.035, 0.11, 0.005)
+
+[sub_resource type="SphereMesh" id="FlashCore"]
+material = SubResource("flash")
+radius = 0.018
+height = 0.036
+
+[sub_resource type="StandardMaterial3D" id="wispmat"]
+transparency = 1
+shading_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("smoke")
+billboard_mode = 3
+particles_anim_h_frames = 2
+particles_anim_v_frames = 2
+particles_anim_loop = false
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="wispquad"]
+material = SubResource("wispmat")
+size = Vector2(0.04, 0.04)
+
+[sub_resource type="Curve" id="wispgrow"]
+_limits = [0.0, 4.0, 0.0, 1.0]
+_data = [Vector2(0, 0.35), 0.0, 3.0, 0, 0, Vector2(1, 3), 2.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="wispgrowtex"]
+curve = SubResource("wispgrow")
+
+[sub_resource type="Gradient" id="wispfade"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(0.95, 0.88, 0.8, 0, 0.95, 0.88, 0.8, 0.09, 0.92, 0.86, 0.8, 0)
+
+[sub_resource type="GradientTexture1D" id="wispfadetex"]
+gradient = SubResource("wispfade")
+
+[sub_resource type="ParticleProcessMaterial" id="wisp"]
+angle_min = 0.0
+angle_max = 360.0
+direction = Vector3(0, 1, 0)
+spread = 10.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.22
+gravity = Vector3(0.03, 0.16, 0)
+scale_min = 0.6
+scale_max = 1.1
+scale_curve = SubResource("wispgrowtex")
+color_ramp = SubResource("wispfadetex")
+turbulence_enabled = true
+turbulence_noise_strength = 0.25
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.03
+turbulence_influence_max = 0.08
+anim_offset_max = 1.0
+
+[node name="Pistol" type="Node3D"]
+script = ExtResource("script")
+stats = ExtResource("stats")
+bullet_hole_scene = ExtResource("hole")
+juicy_stats = ExtResource("juicy_stats")
+muzzle_blast_scene = ExtResource("blast")
+impact_scene = ExtResource("impact")
+juicy_sounds = Array[AudioStream]([ExtResource("boom1"), ExtResource("boom2"), ExtResource("boom3")])
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Slide" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.07)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("Slide")
+
+[node name="Frame" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, -0.062)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("Frame")
+
+[node name="Grip" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 0.97815, 0.20791, 0, -0.20791, 0.97815, 0, -0.045, 0.012)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("Grip")
+
+[node name="TriggerGuard" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.022, -0.04)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("TriggerGuard")
+
+[node name="Trigger" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, -0.034)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("Trigger")
+
+[node name="FrontSight" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.066, -0.155)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("FrontSight")
+
+[node name="RearSightL" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.008, 0.066, 0.015)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("RearSightL")
+
+[node name="RearSightR" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.008, 0.066, 0.015)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("RearSightR")
+
+[node name="Barrel" type="MeshInstance3D" parent="Model" groups=["pistol_part"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.17)
+cast_shadow = 0
+layers = 2
+mesh = SubResource("Barrel")
+
+[node name="Revolver" parent="." instance=ExtResource("revolver")]
+
+[node name="Hand" parent="." instance=ExtResource("hand")]
+
+[node name="Glove" parent="Hand/Hand" index="0"]
+layers = 2
+cast_shadow = 0
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="Hand/Hand" index="1"]
+layers = 2
+cast_shadow = 0
+material_override = ExtResource("sleeve")
+
+[node name="MuzzleFlash" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.2)
+visible = false
+
+[node name="Core" type="MeshInstance3D" parent="MuzzleFlash"]
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashCore")
+
+[node name="Light" type="OmniLight3D" parent="MuzzleFlash"]
+light_color = Color(1, 0.75, 0.4, 1)
+light_energy = 3.0
+omni_range = 7.0
+
+[node name="Spike1" type="MeshInstance3D" parent="MuzzleFlash"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashSpike")
+
+[node name="Spike2" type="MeshInstance3D" parent="MuzzleFlash"]
+transform = Transform3D(0.30902, -0.95106, 0, 0.95106, 0.30902, 0, 0, 0, 1, -0.04755, 0.01545, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashSpike")
+
+[node name="Spike3" type="MeshInstance3D" parent="MuzzleFlash"]
+transform = Transform3D(-0.80902, -0.58779, 0, 0.58779, -0.80902, 0, 0, 0, 1, -0.02939, -0.04045, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashSpike")
+
+[node name="Spike4" type="MeshInstance3D" parent="MuzzleFlash"]
+transform = Transform3D(-0.80902, 0.58779, 0, -0.58779, -0.80902, 0, 0, 0, 1, 0.02939, -0.04045, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashSpike")
+
+[node name="Spike5" type="MeshInstance3D" parent="MuzzleFlash"]
+transform = Transform3D(0.30902, 0.95106, 0, -0.95106, 0.30902, 0, 0, 0, 1, 0.04755, 0.01545, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("FlashSpike")
+
+[node name="ShotSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("shot")
+volume_db = -8.0
+unit_size = 8.0
+max_polyphony = 4
+
+[node name="Muzzle" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.049, -0.32)
+
+[node name="BarrelSmoke" type="GPUParticles3D" parent="Muzzle"]
+cast_shadow = 0
+emitting = false
+amount = 12
+lifetime = 1.0
+fixed_fps = 0
+visibility_aabb = AABB(-2, -2, -2, 4, 4, 4)
+process_material = SubResource("wisp")
+draw_pass_1 = SubResource("wispquad")
+
+[node name="Timer" type="Timer" parent="Muzzle/BarrelSmoke"]
+wait_time = 0.7
+one_shot = true
+
+[editable path="Hand"]

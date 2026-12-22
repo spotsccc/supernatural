@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/enemies/training_dummy.gd" id="script"]
+[ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="netsync"]
+
+[sub_resource type="StandardMaterial3D" id="body_material"]
+resource_local_to_scene = true
+albedo_color = Color(0.5, 0.32, 0.24, 1)
+roughness = 0.9
+
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="SceneReplicationConfig" id="health_config"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[node name="TrainingDummy" type="AnimatableBody3D"]
+script = ExtResource("script")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = SubResource("body_material")
+mesh = SubResource("body_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body_shape")
+
+[node name="HealthLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+billboard = 1
+text = "100 / 100"
+font_size = 48
+outline_size = 12
+
+[node name="NetworkSync" type="MultiplayerSynchronizer" parent="."]
+script = ExtResource("netsync")
+
+[node name="HealthSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("health_config")

@@ -1,0 +1,25 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="FastNoiseLite" id="noise"]
+noise_type = 0
+frequency = 0.12
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="normal"]
+width = 256
+height = 256
+seamless = true
+as_normal_map = true
+bump_strength = 5.0
+noise = SubResource("noise")
+
+[resource]
+vertex_color_use_as_albedo = true
+roughness = 0.95
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = SubResource("normal")
+uv1_triplanar = true
+uv1_scale = Vector3(22, 22, 22)
+use_z_clip_scale = true
+z_clip_scale = 0.2

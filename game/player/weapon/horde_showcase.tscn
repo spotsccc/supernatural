@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/player/weapon/shooting_showcase.tscn" id="1"]
+[ext_resource type="Script" path="res://game/player/weapon/horde_showcase.gd" id="2"]
+
+[node name="HordeShowcase" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="HordeLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 2.6, -1.8)
+light_color = Color(1, 0.72, 0.45, 1)
+light_energy = 2.5
+light_specular = 0.3
+omni_range = 11.0

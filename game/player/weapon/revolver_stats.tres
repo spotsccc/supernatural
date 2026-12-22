@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 25
+fire_interval = 0.3
+max_range = 120.0
+kick_distance = 0.07
+kick_angle = 20.0
+camera_kick = 2.2
+camera_kick_side = 0.7
+shake = 0.55
+spread_min = 0.15
+spread_per_shot = 0.75
+spread_max = 2.6
+spread_recovery = 0.9
