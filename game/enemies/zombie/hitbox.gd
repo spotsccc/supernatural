@@ -43,6 +43,11 @@ func get_multiplier() -> float:
 	return MULTIPLIER[group]
 
 
+## true — пуле здесь не во что попасть: исключи этот хитбокс из луча и веди луч дальше.
+func lets_through(is_blessed: bool) -> bool:
+	return owner_enemy is Enemy and (owner_enemy as Enemy).lets_through(is_blessed)
+
+
 ## Удар или пуля по этой части тела. Враг получает урон уже с множителем.
 func apply_damage(info: DamageInfo) -> void:
 	info.multiplier = get_multiplier()

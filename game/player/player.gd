@@ -44,6 +44,7 @@ var _step_distance: float = 0.0
 @onready var dropper: ItemDropper = $ItemDropper
 @onready var pinger: Pinger = $Pinger
 @onready var spectator: Spectator = $Spectator
+@onready var salt_placer: SaltPlacer = $Head/Camera3D/SaltPlacer
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
@@ -174,7 +175,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_action(event: InputEvent) -> void:
-	if event.is_action_pressed(&"shoot"):
+	if event.is_action_pressed(&"shoot") and salt_placer.is_held():
+		salt_placer.place()
+	elif event.is_action_pressed(&"shoot"):
 		_weapon.try_fire(_camera, self)
 	elif event.is_action_pressed(&"interact"):
 		interactor.press()

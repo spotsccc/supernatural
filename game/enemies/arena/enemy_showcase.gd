@@ -69,11 +69,16 @@ func _play(scene: int) -> void:
 	_arena = EnemyArena.new()
 	add_child(_arena)
 	await _arena.ready_to_play
+	await _play_scene(scene, _take)
+
+
+## Потомок показывает свои сценки (strong_showcase.gd).
+func _play_scene(scene: int, take: int) -> void:
 	match scene:
-		1: await _play_quiet_kills(_take)
-		2: await _play_chain(_take)
-		3: await _play_ghoul(_take)
-		4: await _play_deaths(_take)
+		1: await _play_quiet_kills(take)
+		2: await _play_chain(take)
+		3: await _play_ghoul(take)
+		4: await _play_deaths(take)
 
 
 func _play_quiet_kills(take: int) -> void:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BansheeStats" format=3]
+
+[ext_resource type="Script" path="res://game/enemies/banshee/banshee_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_health = 400
+move_speed = 3.5
+attack_damage = 25.0
+attack_interval = 2.0
+attack_range = 1.6
+attack_windup = 0.45
+attack_time = 1.0
+turn_speed = 7.0
+hit_pause = 0.35
+scream_interval = 15.0
+scream_speed = 1.3
+trap_pull = 1.5
+rise_speed = 3.0

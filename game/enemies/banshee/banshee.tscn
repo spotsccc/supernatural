@@ -1,0 +1,183 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/enemies/banshee/banshee.gd" id="1_107h3"]
+[ext_resource type="Resource" path="res://game/enemies/banshee/banshee_stats.tres" id="2_cr06k"]
+[ext_resource type="PackedScene" path="res://game/enemies/banshee/banshee_model.tscn" id="3_2un5b"]
+[ext_resource type="Script" path="res://game/enemies/zombie/hitbox.gd" id="4_hw2ix"]
+[ext_resource type="Script" path="res://game/enemies/animated_body.gd" id="5_grwul"]
+[ext_resource type="Script" path="res://game/network/network_transform_sync.gd" id="6_wd7fk"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c8lij"]
+size = Vector3(0.347, 0.35500002, 0.32000002)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4ev6c"]
+size = Vector3(0.25300002, 0.069000006, 0.13900001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nl038"]
+size = Vector3(0.287, 0.28300002, 0.23200001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dk0qc"]
+size = Vector3(0.84700006, 0.915, 0.503)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_to78l"]
+size = Vector3(0.16600001, 0.312, 0.16600001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ffayo"]
+size = Vector3(0.208, 0.416, 0.208)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_k3d35"]
+size = Vector3(0.16600001, 0.312, 0.16600001)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bjsq0"]
+size = Vector3(0.208, 0.416, 0.208)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_dtgf2"]
+radius = 0.4
+height = 1.9
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_njfyb"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:state")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:mode")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+
+[node name="Banshee" type="AnimatableBody3D" unique_id=1759129226]
+collision_layer = 8
+collision_mask = 0
+sync_to_physics = false
+script = ExtResource("1_107h3")
+stats = ExtResource("2_cr06k")
+
+[node name="Model" parent="." unique_id=1870093505 instance=ExtResource("3_2un5b")]
+
+[node name="Hitbox_Head" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="1" unique_id=1793650615]
+bone_name = "head"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Head" unique_id=65686535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0030813888, 0.12985963, 0.0010225475)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Head/Box" unique_id=622083898]
+shape = SubResource("BoxShape3D_c8lij")
+
+[node name="Hitbox_Neck" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="2" unique_id=766293298]
+bone_name = "neck"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Neck" unique_id=1490518823]
+transform = Transform3D(1, 0, 0, 0, 0.9938838, 0.1104316, 0, -0.1104316, 0.9938838, 0.013737544, 0.011816446, 0.02862026)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Neck/Box" unique_id=2064094873]
+shape = SubResource("BoxShape3D_4ev6c")
+
+[node name="Hitbox_Chest" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="3" unique_id=1778645769]
+bone_name = "chest"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Chest" unique_id=1623561931]
+transform = Transform3D(1, 0, 0, 0, 0.9778024, -0.20952918, 0, 0.20952918, 0.9778024, 0.00063116103, -0.017064808, 0.03311282)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 1
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Chest/Box" unique_id=296960467]
+shape = SubResource("BoxShape3D_nl038")
+
+[node name="Hitbox_Skirt" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="4" unique_id=455452276]
+bone_name = "hips"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Skirt" unique_id=356677940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.009258121, -0.6770854, -0.06045624)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 2
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_Skirt/Box" unique_id=90936295]
+shape = SubResource("BoxShape3D_dk0qc")
+
+[node name="Hitbox_LeftUpperArm" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="5" unique_id=362496560]
+bone_name = "upperarm.L"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_LeftUpperArm" unique_id=325108376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_LeftUpperArm/Box" unique_id=337865483]
+shape = SubResource("BoxShape3D_to78l")
+
+[node name="Hitbox_LeftForeArm" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="6" unique_id=960471396]
+bone_name = "forearm.L"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_LeftForeArm" unique_id=232106896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_LeftForeArm/Box" unique_id=882634401]
+shape = SubResource("BoxShape3D_ffayo")
+
+[node name="Hitbox_RightUpperArm" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="7" unique_id=1188524770]
+bone_name = "upperarm.R"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_RightUpperArm" unique_id=1604173393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_RightUpperArm/Box" unique_id=626937423]
+shape = SubResource("BoxShape3D_k3d35")
+
+[node name="Hitbox_RightForeArm" type="BoneAttachment3D" parent="Model/BansheeRig/Skeleton3D" parent_id_path=PackedInt32Array(1870093505, 956300500) index="8" unique_id=1080856890]
+bone_name = "forearm.R"
+
+[node name="Box" type="StaticBody3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_RightForeArm" unique_id=1040042784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("4_hw2ix")
+group = 4
+
+[node name="Shape" type="CollisionShape3D" parent="Model/BansheeRig/Skeleton3D/Hitbox_RightForeArm/Box" unique_id=743703848]
+shape = SubResource("BoxShape3D_bjsq0")
+
+[node name="Body" type="Node" parent="." unique_id=397921932]
+script = ExtResource("5_grwul")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1026224135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+visible = false
+shape = SubResource("CapsuleShape3D_dtgf2")
+
+[node name="HealthLabel" type="Label3D" parent="." unique_id=2125335336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+visible = false
+billboard = 1
+font_size = 48
+
+[node name="NetworkSync" type="MultiplayerSynchronizer" parent="." unique_id=958798601]
+root_path = NodePath(".")
+script = ExtResource("6_wd7fk")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="." unique_id=1886310881]
+replication_config = SubResource("SceneReplicationConfig_njfyb")
+
+[editable path="Model"]

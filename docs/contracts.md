@@ -5,7 +5,9 @@
 | Что | Где | Как пользоваться |
 | --- | --- | --- |
 | Урон | `game/core/damage_info.gd` | Хост создаёт `DamageInfo` и зовёт `цель.apply_damage(info)`. Метод есть у врагов, хитбоксов и игрока. Освящённый патрон — `is_blessed`. |
-| Враг | `game/enemies/enemy.gd`, `enemy_stats.gd` | Все враги наследуют `Enemy` и лежат в группе `enemies`. Неуязвимость призрака и голема — в `_filter_damage`. |
+| Враг | `game/enemies/enemy.gd`, `enemy_stats.gd` | Все враги наследуют `Enemy` и лежат в группе `enemies`. Неуязвимость призрака и голема — в `_filter_damage`, пролёт пули насквозь — `lets_through(is_blessed)`. Подробнее в [enemies.md](enemies.md) и [strong_enemies.md](strong_enemies.md). |
+| Круг из соли | `game/items/salt/` | Хост: `SaltCircle.place(tree, точка)`. |
+| Тряска камеры | `game/effects/ground_shake.gd` | `GroundShake.at(tree, точка, сила, радиус)`, у каждого игрока своя. |
 | Шум | `game/core/noise_bus.gd` | `NoiseBus.report(вид, точка)` из любого места. Враги на хосте слушают `noise_made` и спрашивают `noise.is_heard_at(...)`. |
 | Дом | `game/core/house.gd` | Корень сцены дома, `bounds` охватывает подвал и второй этаж. `House.find_at(tree, точка)`. |
 | Предметы | `game/items/` | Виды в `Items.ALL`, содержимое слота — `ItemStack`. На землю кладёт `WorldItemSpawner.drop(...)`. |
@@ -29,7 +31,7 @@
 
 Сцены врагов для волн указаны в `game/night/night_stats.tres`.
 
-Входы в церковь — `Marker3D` в группе `church_entrance` с именами `Gate`, `SideDoor`, `Breach`.
+Входы в церковь — `Marker3D` в группе `church_entrance` с именами `Gate`, `SideDoor`, `Breach`. Голем входит только через `Gate`: проём не уже 2,6 м и не ниже 3 м.
 
 Слои физики: 1 мир и игроки, 3 хитбоксы, 4 тела врагов, 5 ragdoll, 6 взаимодействие.
 

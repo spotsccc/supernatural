@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://game/night/darkness.gd" id="darkness"]
 [ext_resource type="Shader" path="res://game/night/darkness.gdshader" id="shader"]
 [ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
+[ext_resource type="Script" path="res://game/items/salt/salt_circle_spawner.gd" id="salt"]
 
 [sub_resource type="ShaderMaterial" id="overlay"]
 shader = ExtResource("shader")
@@ -16,6 +17,12 @@ script = ExtResource("night")
 
 [node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Enemies")
+
+[node name="SaltCircles" type="Node3D" parent="."]
+
+[node name="SaltCircleSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../SaltCircles")
+script = ExtResource("salt")
 
 [node name="WaveDirector" type="Node" parent="."]
 script = ExtResource("waves")
