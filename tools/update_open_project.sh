@@ -17,9 +17,16 @@ stage="$(cd "$2" && pwd)/project"
 stop() { echo "НЕ ОБНОВЛЕНО: $1" >&2; exit 1; }
 
 # Игра догружает файлы по ходу, поэтому под ней ничего не меняем.
+# Смотрим только на процессы самого Godot: чужая команда в терминале тоже может
+# упоминать --remote-debug и папку проекта, например поиск по журналу.
 check_game() {
-	ps -axo command= > "$stage.ps" || stop "не вижу список программ, не могу проверить, идёт ли игра"
-	! grep -F -- "--remote-debug" "$stage.ps" | grep -qF "$project" || stop "идёт игра, останови её (⌘.)"
+	ps -axo pid=,comm= > "$stage.ps" || stop "не вижу список программ, не могу проверить, идёт ли игра"
+	while read -r pid program; do
+		case "${program##*/}" in [Gg]odot*) ;; *) continue ;; esac
+		command="$(ps -p "$pid" -o command= || true)"
+		case "$command" in *--remote-debug*) ;; *) continue ;; esac
+		case "$command" in *"$project"*) stop "идёт игра, останови её (⌘.)" ;; esac
+	done < "$stage.ps"
 }
 
 # project.godot, который отличается от прежнего только видом, а не настройками.
