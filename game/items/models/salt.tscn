@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="sack"]
+albedo_color = Color(0.55, 0.47, 0.35, 1)
+roughness = 1.0
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="rope"]
+albedo_color = Color(0.32, 0.24, 0.15, 1)
+roughness = 1.0
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="salt"]
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="CylinderMesh" id="mesh0"]
+material = SubResource("sack")
+top_radius = 0.06
+bottom_radius = 0.085
+height = 0.14
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh1"]
+material = SubResource("rope")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.02
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh2"]
+material = SubResource("sack")
+top_radius = 0.075
+bottom_radius = 0.045
+height = 0.04
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh3"]
+material = SubResource("salt")
+top_radius = 0.05
+bottom_radius = 0.066
+height = 0.006
+radial_segments = 12
+rings = 1
+
+[node name="Salt" type="Node3D"]
+
+[node name="Sack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("mesh0")
+
+[node name="Rope" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.085, 0)
+mesh = SubResource("mesh1")
+
+[node name="Neck" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.112, 0)
+mesh = SubResource("mesh2")
+
+[node name="Salt" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.133, 0)
+mesh = SubResource("mesh3")

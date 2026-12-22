@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://game/items/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/items/models/ammo_shotgun.tscn" id="model"]
 
 [resource]
 script = ExtResource("1")
@@ -8,3 +9,4 @@ id = &"ammo_shotgun"
 title = "Патроны дробовика"
 slot = 2
 stack_size = 6
+world_scene = ExtResource("model")
