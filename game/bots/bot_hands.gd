@@ -18,6 +18,10 @@ const USELESS_TIME: float = 15.0
 const CHECK_DELAY: float = 0.6
 ## Перезарядку дробовика прерываем, только если враг уже здесь.
 const RELOAD_ABORT_DISTANCE: float = 3.5
+## С этого расстояния призрак, летящий на бота, сразу вплывает в насыпанный круг.
+const SALT_DISTANCE: float = 3.0
+## Второй круг сыплем, только если первый не сработал.
+const SALT_PAUSE: float = 10.0
 
 
 ## Удар, результат которого ещё проверяем.
@@ -42,6 +46,7 @@ var _attempts: Array[Attempt] = []
 var _failures: Dictionary[String, int] = {}
 var _useless_until: Dictionary[String, float] = {}
 var _clock: float = 0.0
+var _next_salt: float = 0.0
 
 
 func _init(player: Player, senses: BotSenses, stats: BotStats) -> void:
@@ -66,7 +71,7 @@ func tick(delta: float) -> void:
 
 ## Есть ли чем ранить этого врага. Кулаками бьём всегда, пока не выяснилось, что они не берут.
 func can_hurt(enemy: Enemy) -> bool:
-	return _is_useful(enemy, MELEE_SLOT) or (_has_ammo() and _is_useful(enemy, GUN_SLOT))
+	return _can_salt(enemy) or _is_useful(enemy, MELEE_SLOT) or (_has_ammo() and _is_useful(enemy, GUN_SLOT))
 
 
 ## Можно ли стрелять: есть патроны, враг в пределах дальности и выстрел никого не разбудит.
@@ -129,6 +134,19 @@ func attack(enemy: Enemy) -> void:
 		_is_holding_trigger = true
 	if not is_sawing or _attempts.is_empty():
 		_remember(enemy)
+
+
+## Насыпать соль перед призраком, если её дали игроки. Возвращает true, если насыпал.
+func try_salt(enemy: Enemy) -> bool:
+	if not _can_salt(enemy) or _player.global_position.distance_to(enemy.global_position) > SALT_DISTANCE:
+		return false
+	var direction: Vector3 = BotMover.flat(enemy.global_position - _player.global_position)
+	if direction.angle_to(-_player.global_basis.z) > deg_to_rad(MELEE_ANGLE):
+		return false
+	_select(_find_salt())
+	_player.salt_placer.place()
+	_next_salt = _clock + SALT_PAUSE
+	return true
 
 
 func release() -> void:
@@ -221,16 +239,32 @@ func _is_aimed_at(enemy: Enemy) -> bool:
 	return angle <= MELEE_ANGLE and offset.length() <= _weapon.stats.max_range + AIM_TOLERANCE
 
 
+func _can_salt(enemy: Enemy) -> bool:
+	return enemy is Banshee and not (enemy as Banshee).is_trapped() and _clock >= _next_salt and _find_salt() >= 0
+
+
+## Слот с солью или -1.
+func _find_salt() -> int:
+	for index: int in _player.inventory.pockets.size():
+		var stack: ItemStack = _player.inventory.pockets[index]
+		if stack != null and stack.id == SaltPlacer.SALT:
+			return Inventory.SLOTS - Inventory.POCKETS + index
+	return -1
+
+
 func _is_useful(enemy: Enemy, slot: int) -> bool:
 	return _useless_until.get(_get_key(enemy, slot), 0.0) <= _clock
 
 
-## Освящённые патроны — другое оружие: призрака берут только они.
+## Освящённые патроны — другое оружие: призрака берут только они. В круге из соли его берёт всё,
+## поэтому прежние промахи по нему не считаются.
 func _get_key(enemy: Enemy, slot: int) -> String:
 	var stack: ItemStack = _player.inventory.get_slot(slot)
 	var kind: String = "fists" if stack == null else String(stack.id)
 	if slot == GUN_SLOT and stack != null and stack.loaded_blessed > 0:
 		kind += "+"
+	if enemy is Banshee and (enemy as Banshee).is_trapped():
+		kind += " в соли"
 	return "%d %s" % [enemy.get_instance_id(), kind]
 
 

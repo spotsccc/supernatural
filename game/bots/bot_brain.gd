@@ -395,6 +395,8 @@ func _fight(delta: float) -> void:
 	var offset: Vector3 = BotMover.flat(threat.global_position - _player.global_position)
 	_hands.choose_weapon(threat, offset.length())
 	_look_at(_hands.get_aim(threat, delta), delta)
+	if _hands.try_salt(threat):
+		return
 	if _threat_time >= STATS.reaction_time:
 		_hands.attack(threat)
 	else:

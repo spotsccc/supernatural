@@ -3,6 +3,7 @@ extends Node
 ## Человека изображает обычный Player: его ведут нажатия клавиш, как настоящего.
 
 const CHURCH: PackedScene = preload("res://game/night/test/test_church.tscn")
+const BANSHEE: PackedScene = preload("res://game/enemies/banshee/banshee.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://game/player/player.tscn")
 const STREET: Vector3 = Vector3(-2.5, 0.05, 9.0)
 const ROOM: Vector3 = Vector3(-2.5, 0.05, 1.0)
@@ -204,11 +205,35 @@ func _test_night() -> void:
 	await _wait(8.0)
 	_check("ночного врага убил", enemy.is_alive(), false)
 	_check("и вернулся к алтарю", _bot.global_position.distance_to(altar.global_position) < 4.5, true)
+	await _check_salt(altar)
 	_press_order()
 	_human.global_position = Vector3(1.0, 0.05, 3.0)
 	await _wait(2.0)
 	_check("ночью тоже слушает «стой здесь»", Bots.get_stay_point(_bot) != null, true)
 	RunState.reset()
+
+
+## Соль боту дали игроки. Топором призрака не взять, пока он не пойман.
+func _check_salt(altar: Altar) -> void:
+	_give(_bot, &"axe")
+	_give(_bot, SaltPlacer.SALT)
+	_bot.inventory.gun = null
+	var ghost: Banshee = BANSHEE.instantiate()
+	ghost.position = Vector3(0.0, 0.05, 8.0)
+	_world.add_child(ghost)
+	ghost.start_night(altar.global_position)
+	var was_trapped: bool = false
+	for tick: int in 150:
+		await _wait(0.1)
+		if not is_instance_valid(ghost) or not ghost.is_alive():
+			break
+		was_trapped = was_trapped or ghost.is_trapped()
+	_check("насыпал соль и поймал призрака", was_trapped, true)
+	_check("соль потратил", _bot.inventory.count_of(SaltPlacer.SALT), 0)
+	_check("ранил призрака в круге", not is_instance_valid(ghost) or ghost.health < ghost.stats.max_health, true)
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+	_bot.vitals.health = _bot.stats.max_health
 
 
 # ---------- Сцены ----------
