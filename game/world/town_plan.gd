@@ -47,7 +47,7 @@ static func house_rng(run_seed: int, order: int) -> RandomNumberGenerator:
 
 func _place(entry: LootEntry, stats: TownStats) -> void:
 	for i in entry.in_yards:
-		yard_loot.append(_stack(entry, 1, stats))
+		yard_loot.append(_stack(entry, 1))
 	var piles: Array[int] = _piles(entry.total - entry.in_yards, entry)
 	var far: Array[int] = []
 	for i in range(FAR_FROM, HOUSES):
@@ -65,10 +65,10 @@ func _place(entry: LootEntry, stats: TownStats) -> void:
 					note_target = house
 			_:
 				house = _pick(0, HOUSES)
-		loot[house].append(_stack(entry, piles[i], stats))
+		loot[house].append(_stack(entry, piles[i]))
 	if has_big_house and entry.is_ammo:
 		for count: int in _piles(roundi(entry.total * stats.big_house_ammo_share), entry):
-			loot[BIG].append(_stack(entry, count, stats))
+			loot[BIG].append(_stack(entry, count))
 
 
 ## Из двух случайных домов берёт тот, где вещей меньше: пустых домов почти не бывает.
@@ -91,10 +91,10 @@ func _piles(total: int, entry: LootEntry) -> Array[int]:
 	return piles
 
 
-func _stack(entry: LootEntry, count: int, stats: TownStats) -> ItemStack:
+func _stack(entry: LootEntry, count: int) -> ItemStack:
 	var stack := ItemStack.create(entry.id, count)
 	if entry.id == &"chainsaw":
-		stack.fuel = stats.chainsaw_fuel
+		stack.fuel = Arsenal.BY_ITEM[&"chainsaw"].fuel_capacity
 	return stack
 
 

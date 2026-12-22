@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/models/long_gun_model.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/rifle.glb" id="model"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
+[ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
+
+[node name="RifleModel" type="Node3D"]
+script = ExtResource("script")
+action_animation = &"bolt"
+action_delay = 0.4
+action_time = 0.85
+action_pose = Vector3(-0.015, -0.03, 0.04)
+action_tilt = Vector3(9, 4, -14)
+action_hand_reach = Vector3(0.05, 0.06, -0.12)
+reload_pose = Vector3(-0.03, -0.04, 0.05)
+reload_tilt = Vector3(18, 10, -18)
+pocket_reach = Vector3(-0.04, -0.26, 0.2)
+load_reach = Vector3(0, 0.1, 0.2)
+
+[node name="Gun" parent="." instance=ExtResource("model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Hand" parent="." instance=ExtResource("hand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0.02)
+
+[node name="Glove" parent="Hand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="Hand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[node name="LeftHand" parent="." instance=ExtResource("hand")]
+transform = Transform3D(-0.88295, -0.31414, -0.34889, -0, 0.74314, -0.66913, -0.46947, 0.59081, 0.65616, -0.008, -0.02, -0.33)
+
+[node name="Glove" parent="LeftHand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="LeftHand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0028, 0.0525, -0.847)
+
+[editable path="Hand"]
+
+[editable path="LeftHand"]

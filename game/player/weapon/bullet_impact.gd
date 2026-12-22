@@ -24,7 +24,9 @@ const PARTICLES_LIFE: float = 3.0
 
 
 ## point и normal — в мировых координатах. Вызывать после add_child.
-func setup(target: Node3D, point: Vector3, normal: Vector3) -> void:
+## Кулак и топор выбивают крошку, но пулевой дырки не оставляют: has_hole = false.
+func setup(target: Node3D, point: Vector3, normal: Vector3, has_hole: bool = true) -> void:
+	_hole.visible = has_hole
 	var material: Material = _find_material(target, point)
 	var surface: Surface = Surface.STONE
 	var color: Color = Color(0.5, 0.48, 0.45)

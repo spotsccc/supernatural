@@ -11,6 +11,14 @@ const FLASH_TIME: float = 0.06
 @onready var _light_energy: float = _light.light_energy
 
 
+## Подстраивает вспышку под оружие. Вызывать до add_child.
+func configure(stats: WeaponStats) -> void:
+	scale = Vector3.ONE * stats.blast_scale
+	($Light as OmniLight3D).light_energy = stats.blast_light
+	($Sparks as GPUParticles3D).amount = stats.blast_sparks
+	($Smoke as GPUParticles3D).amount = stats.blast_smoke
+
+
 func _ready() -> void:
 	_flash.frame = randi() % (_flash.hframes * _flash.vframes)
 	_flash.rotation.z = randf() * TAU

@@ -4,8 +4,6 @@ extends Resource
 
 @export_group("Лут")
 @export var loot: Array[LootEntry] = []
-## Полный бак найденной бензопилы, секунды.
-@export var chainsaw_fuel: float = 6.0
 @export_group("Спящие")
 @export var zombies: int = 20
 @export var ghouls: int = 12

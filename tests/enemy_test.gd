@@ -163,7 +163,7 @@ func _test_threshold() -> void:
 		await _wait(0.1)
 		is_out = is_out or not _arena.house.contains(enemy.global_position)
 	_check("дальше метра не достаёт", player.hits, 0)
-	# Укрытие выбирается случайно, поэтому идти до него можно по-разному долго.
+	# Дорога до укрытия бывает разной длины.
 	var eye: Vector3 = player.global_position + Vector3.UP * 1.5
 	var is_hidden: bool = false
 	for i: int in 120:
@@ -172,6 +172,10 @@ func _test_threshold() -> void:
 		if is_hidden:
 			break
 	_check("спрятался", is_hidden, true)
+	await _wait(6.0)
+	for side: float in [-0.3, 0.0, 0.3]:
+		var edge: Vector3 = enemy.global_position + Vector3(side, 1.4, 0.0)
+		_check("из укрытия не торчит, край %.1f" % side, enemy.is_wall_between(eye, edge), true)
 	_check("порог не переступал", is_out or not _arena.house.contains(enemy.global_position), false)
 	player.global_position = Vector3(-2.5, 0, 0)
 	await _wait(4.0)

@@ -76,7 +76,7 @@ func _test_loot(run_seed: int) -> void:
 				_check("зерно %d: винтовка далеко от старта" % run_seed, order >= TownPlan.FAR_FROM and order < TownPlan.BIG, true)
 			&"chainsaw":
 				_check("зерно %d: пила не у старта" % run_seed, order >= TownPlan.NEAR, true)
-				_check("зерно %d: бак пилы полон" % run_seed, stack.fuel, Town.STATS.chainsaw_fuel)
+				_check("зерно %d: бак пилы полон" % run_seed, stack.fuel, Arsenal.BY_ITEM[&"chainsaw"].fuel_capacity)
 		if not _can_take(point):
 			_fail("зерно %d: %s в точке %s (дом %d) не достать" % [run_seed, stack.id, point, order])
 	for entry: LootEntry in Town.STATS.loot:

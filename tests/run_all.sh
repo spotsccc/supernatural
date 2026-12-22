@@ -51,5 +51,6 @@ done
 run_network net_test host client
 run_network night_test host client
 run_network player_net_test host client
+run_network weapon_net_test host client
 run_network lobby_test host stay leave
 exit $failed
