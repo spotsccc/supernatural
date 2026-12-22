@@ -1,6 +1,6 @@
 extends Node3D
 ## Сцена для съёмки ролика «стрельба до и после»: ночная улица, окно 9:16. Игрок стоит на месте.
-## 1, 2, 3 — этап стрельбы (переключает сам игрок). V — дубль целиком: бутылки, телега, зомби.
+## 1, 2, 3 — этап стрельбы. V — дубль целиком: бутылки, телега, зомби.
 ## На втором этапе у зомби нет крови и кусков, только реакция тела на попадание.
 ## E — серия из 6 выстрелов в текущую цель, C — следующая цель (дерево, камень, металл).
 ## G — следующий вариант звука револьвера (слышно на третьем этапе).
@@ -40,6 +40,12 @@ func _ready() -> void:
 	add_child(_player)
 	_player.set_physics_process(false)  # стоит как вкопанный: все этапы снимаются из одной точки
 	(_player.get_node(^"TargetMarker") as Node3D).visible = false
+	Weapon.is_ammo_endless = true
+	var inventory: Inventory = _player.get_node(^"Inventory")
+	inventory.gun = ItemStack.create(&"revolver")
+	inventory.gun.loaded = SERIES_SHOTS
+	inventory.selected = 1
+	inventory.sync()
 	_spawn_zombies()
 	_look_at_point(Vector3(0.0, 1.3, -12.0))
 	_on_stage_changed()
@@ -50,6 +56,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.physical_keycode:
+		KEY_1:
+			Weapon.stage = Weapon.Stage.BARE
+		KEY_2:
+			Weapon.stage = Weapon.Stage.BASIC
+		KEY_3:
+			Weapon.stage = Weapon.Stage.JUICY
 		KEY_V:
 			play_take()
 		KEY_E:
@@ -66,7 +78,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Engine.time_scale = 1.0 if Engine.time_scale < 1.0 else SLOW_MOTION
 		KEY_F1:
 			_help.visible = not _help.visible
-	_on_stage_changed.call_deferred()  # после того, как игрок обработает 1, 2, 3
+	_on_stage_changed()
+
+
+## В самой игре этап всегда третий, а патроны кончаются.
+func _exit_tree() -> void:
+	Weapon.stage = Weapon.Stage.JUICY
+	Weapon.is_ammo_endless = false
 
 
 ## Возвращает улицу в исходный вид, чтобы дубли разных этапов совпадали.
@@ -110,8 +128,7 @@ func play_take() -> void:
 ## Меняет звук третьего этапа, чтобы сравнить варианты на слух.
 func use_sound(index: int) -> void:
 	_sound_index = index
-	var weapon: Weapon = _player.get_node(^"Head/Camera3D/Weapon")
-	weapon.juicy_sounds.assign(SOUNDS.values()[index])
+	Arsenal.BY_ITEM[&"revolver"].shot_sounds.assign(SOUNDS.values()[index])
 
 
 func _spawn_zombies() -> void:

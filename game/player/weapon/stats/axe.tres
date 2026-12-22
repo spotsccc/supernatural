@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/axe.tscn" id="m"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+item_id = &"axe"
+source = 2
+noise = 3
+damage = 60.0
+fire_interval = 1.2
+max_range = 1.8
+hit_radius = 0.1
+knockback = 1.5
+strike_delay = 0.34
+stamina_cost = 25.0
+sharp_damage = 100.0
+kick_distance = 0.02
+kick_angle = -4.0
+recoil_tempo = 1.1
+camera_kick = -1.8
+camera_kick_side = 1.0
+shake = 0.6
+model_scene = ExtResource("m")

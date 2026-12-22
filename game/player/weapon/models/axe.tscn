@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/models/melee_model.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/axe.glb" id="model"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
+[ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
+
+[node name="AxeModel" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Rig" type="Node3D" parent="."]
+transform = Transform3D(0.9703, 0.17978, 0.16188, 0, 0.66913, -0.74314, -0.24192, 0.72107, 0.64925, 0.04, -0.06, 0.02)
+
+[node name="Axe" parent="Rig" instance=ExtResource("model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Hand" parent="Rig" instance=ExtResource("hand")]
+transform = Transform3D(1, 0, 0, 0, 0.57358, 0.81915, 0, -0.81915, 0.57358, 0, -0.01, 0)
+
+[node name="Glove" parent="Rig/Hand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="Rig/Hand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[editable path="Rig/Hand"]

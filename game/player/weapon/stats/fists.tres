@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/fists.tscn" id="m"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+source = 1
+noise = 3
+damage = 10.0
+uses_multipliers = false
+fire_interval = 0.6
+max_range = 1.5
+hit_radius = 0.12
+knockback = 0.6
+strike_delay = 0.14
+kick_distance = 0.01
+kick_angle = 2.0
+recoil_tempo = 1.4
+camera_kick = 0.7
+camera_kick_side = 0.6
+shake = 0.3
+model_scene = ExtResource("m")
