@@ -34,28 +34,35 @@ static func play(stage: Node3D) -> void:
 	]
 	for effect: Callable in effects:
 		effect.call()
-		await SceneReveal.show_part(stage.get_tree())
+		if not await _is_shown(stage):
+			return
 	await _show_night(stage)
 
 
 ## Эти копии прячет и хранит тот, кто дал stage: без них Godot выбросил бы собранные шейдеры.
 static func _show_night(stage: Node3D) -> void:
-	for scene: PackedScene in MODELS:
-		stage.add_child(scene.instantiate())
-		await SceneReveal.show_part(stage.get_tree())
-	var torch: Node3D = (load("res://game/player/torch/torch_view.tscn") as PackedScene).instantiate()
-	torch.visible = true
-	stage.add_child(torch)
-	await SceneReveal.show_part(stage.get_tree())
+	for scene: PackedScene in MODELS + [load("res://game/player/torch/torch_view.tscn")]:
+		var model: Node3D = scene.instantiate()
+		model.visible = true
+		stage.add_child(model)
+		if not await _is_shown(stage):
+			return
 	var salt: Node3D = (load(SaltCircle.SCENE_PATH) as PackedScene).instantiate()
 	salt.process_mode = Node.PROCESS_MODE_DISABLED  # ловить призрака этому кругу нельзя
 	stage.add_child(salt)
-	await SceneReveal.show_part(stage.get_tree())
+	if not await _is_shown(stage):
+		return
 	for veil: Node in stage.get_tree().current_scene.find_children("DarkVeil", "MeshInstance3D", true, false):
 		var copy: MeshInstance3D = veil.duplicate() as MeshInstance3D
 		copy.set_script(null)
 		copy.visible = true
 		stage.add_child(copy)
+
+
+## Ждёт, пока показанное нарисуется. false, если за это время игрок вышел и показывать больше негде.
+static func _is_shown(stage: Node3D) -> bool:
+	await SceneReveal.show_part(stage.get_tree())
+	return is_instance_valid(stage) and stage.is_inside_tree() and stage.get_tree().current_scene != null
 
 
 ## Убрать всё, что наиграли, пока висит экран загрузки.
