@@ -54,7 +54,6 @@ shape = SubResource("capsule")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=43222037]
-current = true
 fov = 80.0
 near = 0.03
 

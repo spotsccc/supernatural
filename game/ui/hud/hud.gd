@@ -53,7 +53,9 @@ var _hurt_tween: Tween
 @onready var _downed_time: Label = %DownedTime
 @onready var _spectate: Label = %Spectate
 @onready var _crosshair: Control = %Crosshair
+@onready var _phase_plate: Panel = %PhasePlate
 @onready var _team: VBoxContainer = %Team
+@onready var _team_plate: PanelContainer = %TeamPlate
 @onready var _ping_layer: PingLayer = %PingLayer
 
 
@@ -191,6 +193,7 @@ func _get_key(action: StringName) -> String:
 
 func _update_phase() -> void:
 	var is_running: bool = PHASE_TITLES.has(RunState.phase)
+	_phase_plate.visible = is_running
 	_phase.visible = is_running
 	_timer.visible = is_running
 	if is_running:
@@ -212,6 +215,7 @@ func _update_team() -> void:
 	for node: Node in get_tree().get_nodes_in_group(Player.GROUP):
 		if node is Player and node != _player:
 			mates.append(node as Player)
+	_team_plate.visible = not mates.is_empty()
 	while _team.get_child_count() < mates.size():
 		_team.add_child(Label.new())
 	for i in _team.get_child_count():

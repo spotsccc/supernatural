@@ -38,3 +38,10 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Hint"
 horizontal_alignment = 1
+
+[node name="FirstRun" type="Label" parent="Center/Box"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "Первый запуск долгий: видеокарта готовит игру, это может занять пару минут. Дальше будет быстро."
+horizontal_alignment = 1
+autowrap_mode = 2

@@ -17,6 +17,17 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
+[sub_resource type="StyleBoxFlat" id="plate"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05, 0.055, 0.06, 0.62)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("hud")
 
@@ -221,6 +232,19 @@ show_percentage = false
 theme_override_styles/background = SubResource("bar_back")
 theme_override_styles/fill = SubResource("bar_fill")
 
+[node name="PhasePlate" type="Panel" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -84.0
+offset_top = 12.0
+offset_right = 84.0
+offset_bottom = 76.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("plate")
+
 [node name="Phase" type="Label" parent="."]
 unique_name_in_owner = true
 anchor_left = 0.5
@@ -232,7 +256,7 @@ offset_top = 18.0
 offset_right = 200.0
 offset_bottom = 38.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.9, 0.875, 0.816, 0.75)
+theme_override_colors/font_color = Color(0.9, 0.875, 0.816, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 14
@@ -255,16 +279,15 @@ theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 
-[node name="Team" type="VBoxContainer" parent="."]
+[node name="TeamPlate" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-anchor_left = 0.0
-anchor_top = 0.0
-anchor_right = 0.0
-anchor_bottom = 0.0
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 320.0
-offset_bottom = 140.0
+offset_left = 16.0
+offset_top = 12.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("plate")
+
+[node name="Team" type="VBoxContainer" parent="TeamPlate"]
+unique_name_in_owner = true
 mouse_filter = 2
 
 [node name="Downed" type="Control" parent="."]

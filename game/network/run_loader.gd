@@ -4,6 +4,7 @@ extends Node
 ## Старт. Все грузят город на паузе. Хост входит в него последним, когда город уже есть у всех
 ## клиентов: созданные хостом игроки и враги сразу находят у клиента своё место. Потом хост
 ## одной командой снимает паузу у всех, и таймер дня идёт одновременно.
+## Перед этим каждый за своим экраном загрузки показывает город по частям (SceneReveal).
 ##
 ## Возврат. Хост выходит первым: движок сам удаляет у клиентов всё, что создал хост,
 ## и только после этого клиенты закрывают город.
@@ -27,6 +28,7 @@ var _town: PackedScene
 ## Хост: кто из клиентов уже стоит в городе.
 var _loaded_peers: Dictionary[int, bool] = {}
 var _wait_time: float = 0.0
+var _is_playtest_revealed: bool = false
 
 
 func _ready() -> void:
@@ -70,6 +72,22 @@ func start_run() -> void:
 func begin_playtest() -> void:
 	is_playtest = true
 	state = State.RUNNING
+
+
+## Пробная сцена собрана. При повторном запуске всё уже готово, и ждать нечего.
+func reveal_playtest(scene: Node) -> void:
+	if _is_playtest_revealed:
+		return
+	_is_playtest_revealed = true
+	get_tree().paused = true
+	await _reveal(scene)
+	get_tree().paused = false
+
+
+func _reveal(scene: Node) -> void:
+	RunOverlay.hold_loading(scene)
+	await SceneReveal.run(scene)
+	RunOverlay.release_loading(scene)
 
 
 func restart_playtest() -> void:
@@ -120,6 +138,7 @@ func _enter_town_as_client() -> void:
 	# Пока город собирался, хост мог пропасть.
 	if state == State.WAITING:
 		_report_loaded.rpc_id(1)
+		_reveal(get_tree().current_scene)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -145,7 +164,9 @@ func _enter_town_as_host() -> void:
 	state = State.RUNNING
 	get_tree().change_scene_to_packed(_town)
 	await get_tree().scene_changed
-	if Network.is_active():
+	await _reveal(get_tree().current_scene)
+	# Пока город показывался, хост мог выйти.
+	if Network.is_active() and state == State.RUNNING:
 		_start.rpc()
 
 

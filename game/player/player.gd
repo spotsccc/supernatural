@@ -68,6 +68,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var is_mine: bool = is_local_human()
+	# В сцене камера выключена: включённая перехватывала бы экран у хозяина, когда рядом появляется другой игрок.
 	_camera.current = is_mine
 	torch.setup(_head, $Head/Camera3D/TorchHolder/TorchView, is_mine)
 	torch.is_lit = is_torch_lit

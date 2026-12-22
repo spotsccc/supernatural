@@ -22,7 +22,6 @@ const SHAKE_OFFSET: float = 0.02  # метры
 const WARM_UP_TIME: float = 0.4
 ## Сборка шейдеров съедает всё время прогрева за один кадр, а рисуются эффекты в следующих.
 const WARM_UP_FRAMES: int = 10
-const WARM_UP_FADE: float = 0.3
 const HOLES_GROUP: StringName = &"bullet_holes"
 
 ## Нажатие чуть раньше срока не теряется, а ждёт готовности столько секунд.
@@ -789,19 +788,15 @@ func _remember_hole(hole: Node3D) -> void:
 
 ## Видеокарта собирает шейдеры эффекта, когда видит его впервые, и игра в этот момент замирает.
 ## Поэтому сразу после появления один раз рисуем все эффекты и всё оружие прямо перед камерой,
-## а экран на это время закрываем чёрным: пауза уходит в загрузку, а не на первый выстрел.
+## а экран загрузки держим поверх: пауза уходит в загрузку, а не на первый выстрел.
 ## Рисуем именно в главном окне: для другого окна видеокарте нужны другие шейдеры.
 func _warm_up() -> void:
 	if _camera == null or not _player.is_local_human():
 		return
-	var cover: CanvasLayer = CanvasLayer.new()
-	cover.layer = 100
-	var black: ColorRect = ColorRect.new()
-	black.color = Color.BLACK
-	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	black.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cover.add_child(black)
-	add_child(cover)
+	RunOverlay.hold_loading(self)
+	# На паузе частицы стоят, и прогревать было бы нечего. Без паузы ждём, пока покажется город.
+	while get_tree().paused or SceneReveal.is_active:
+		await get_tree().process_frame
 
 	var holder: Node3D = Node3D.new()
 	_camera.add_child(holder)
@@ -819,6 +814,7 @@ func _warm_up() -> void:
 			particles.append(effect)
 		for node: Node in particles:
 			(node as GPUParticles3D).emitting = true
+		await SceneReveal.show_part(get_tree())
 	# Оружие рисуется двумя способами: своё поверх стен и чужое, с обычной глубиной.
 	for item_stats: WeaponStats in Arsenal.BY_ITEM.values() + [Arsenal.FISTS]:
 		for is_remote: bool in [false, true]:
@@ -826,7 +822,8 @@ func _warm_up() -> void:
 			holder.add_child(model)
 			if is_remote:
 				model.make_remote()
-	EffectsWarmUp.play(holder)
+			await SceneReveal.show_part(get_tree())
+	await EffectsWarmUp.play(holder)
 	await get_tree().create_timer(WARM_UP_TIME).timeout
 	for i in WARM_UP_FRAMES:
 		await get_tree().process_frame
@@ -834,6 +831,4 @@ func _warm_up() -> void:
 	# Прячем, а не удаляем: вместе с последним материалом Godot выбросил бы и собранный шейдер.
 	holder.visible = false
 	holder.process_mode = Node.PROCESS_MODE_DISABLED
-	var fade: Tween = create_tween()
-	fade.tween_property(black, ^"color:a", 0.0, WARM_UP_FADE)
-	fade.tween_callback(cover.queue_free)
+	RunOverlay.release_loading(self)
