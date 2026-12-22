@@ -48,8 +48,10 @@ static func _show_night(stage: Node3D) -> void:
 
 ## Убрать всё, что наиграли, пока экран ещё чёрный.
 static func clean_up(tree: SceneTree) -> void:
-	for node: Node in tree.get_nodes_in_group(HitEffects.GROUP):
-		var particles: GPUParticles3D = node as GPUParticles3D
-		if particles != null:
-			_kept.append(particles.process_material)
+	# После перезапуска материалы уже есть, второй набор только занимал бы память.
+	if _kept.is_empty():
+		for node: Node in tree.get_nodes_in_group(HitEffects.GROUP):
+			var particles: GPUParticles3D = node as GPUParticles3D
+			if particles != null:
+				_kept.append(particles.process_material)
 	HitEffects.clear(tree)
