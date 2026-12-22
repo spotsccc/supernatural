@@ -64,8 +64,8 @@ func _run_host() -> void:
 	_check("шесть пуль клиента попали", target.health, 1000 - 6 * 25)
 	await _until(func() -> bool: return gun.loaded == 6)
 	_check("патроны ушли из кармана", inventory.count_of(&"ammo_revolver"), 6)
-	# Клиент сначала сверяет перезаряженное оружие, и только потом его забираем.
-	await get_tree().create_timer(0.5).timeout
+	# Клиент заканчивает перезарядку по своим часам: даём ему увидеть полный барабан, потом забираем.
+	await get_tree().create_timer(1.0).timeout
 	inventory.take_slot(ItemData.Slot.GUN)
 	await multiplayer.peer_disconnected
 

@@ -19,6 +19,9 @@ var _region := NavigationRegion3D.new()
 func _ready() -> void:
 	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, CELL)
 	NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, CELL)
+	# Как в TownNavigation: при фоновой сборке сетка опаздывала на секунды, и враг бежал прямо в стену.
+	NavigationServer3D.map_set_use_async_iterations(get_world_3d().navigation_map, false)
+	NavigationServer3D.region_set_use_async_iterations(_region.get_rid(), false)
 	add_child(_region)
 	_box(Vector3(0.0, -0.1, 4.0), Vector3(30.0, 0.2, 30.0), Color(0.2, 0.23, 0.15))
 	_build_house()

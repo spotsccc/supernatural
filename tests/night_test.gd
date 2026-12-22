@@ -150,7 +150,8 @@ func _test_packs() -> void:
 		for enemy: Enemy in _night.waves._get_alive():
 			enemy.apply_damage(DamageInfo.create(9999.0, DamageInfo.Source.OTHER, enemy.global_position, Vector3.ZERO))
 	_check("38 врагов идут по четыре", sizes.count(4), 9)
-	_check("остаток идёт последней неполной пачкой", sizes.size(), 10)
+	_check("до сильного врага все пачки полные", sizes.slice(0, 6), [4, 4, 4, 4, 4, 4] as Array[int])
+	_check("и одна пачка неполная", sizes.size(), 10)
 	_check("пауза между пачками не длиннее 20 с", longest <= 20.2, true)
 	_check("последняя пачка за 30 с до рассвета", absf(last_time - 150.0) < 1.0, true)
 
