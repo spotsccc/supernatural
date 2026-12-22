@@ -8,6 +8,7 @@
 
 [node name="AxeModel" type="Node3D"]
 script = ExtResource("script")
+other_swings = Array[PackedVector3Array]([PackedVector3Array(-0.2, 0.12, 0.06, 34, 26, 40, 0.14, -0.08, -0.16, -50, -30, -46), PackedVector3Array(-0.06, 0.24, 0.12, 70, 4, -6, -0.12, -0.2, -0.22, -80, 6, 10)])
 
 [node name="Rig" type="Node3D" parent="."]
 transform = Transform3D(0.9703, 0.17978, 0.16188, 0, 0.66913, -0.74314, -0.24192, 0.72107, 0.64925, 0.04, -0.06, 0.02)

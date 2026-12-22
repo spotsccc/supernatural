@@ -14,7 +14,7 @@ const HIDE_CHECK_TIME: float = 1.0
 const INTERRUPT_PAUSE: float = 0.3
 const EYE_HEIGHT: float = 1.5
 ## На бегу ближе этого к жертве не подходит, иначе влезет ей в камеру, м.
-const LUNGE_STOP: float = 1.15
+const LUNGE_STOP: float = 1.3
 ## Цель дальше этой доли досягаемости бьём на бегу: стоя можно промахнуться, если она шагнёт назад.
 const LUNGE_SHARE: float = 0.9
 ## Столько секунд после удара на бегу его ещё несёт вперёд.

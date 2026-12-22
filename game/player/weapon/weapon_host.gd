@@ -26,6 +26,7 @@ var _reload_left: float = 0.0
 ## Что перезаряжаем. null, если не перезаряжаем.
 var _reload_stack: ItemStack
 var _is_sawing: bool = false
+var _combo: SwingCombo = SwingCombo.new()
 var _saw_noise_left: float = 0.0
 var _saw_sync_left: float = 0.0
 
@@ -153,6 +154,7 @@ func _strike(item_id: StringName, hits: Array) -> void:
 	if stats == null or stats.kind != WeaponStats.Kind.MELEE or not _take_turn(stats, stats.fire_interval):
 		return
 	NoiseBus.report(stats.noise, _weapon.get_eye())
+	var swing: int = _combo.advance(stats, _clock)  # считаем и промахи
 	if hits.is_empty():
 		return
 	var point: Vector3 = hits[0][1]
@@ -164,7 +166,10 @@ func _strike(item_id: StringName, hits: Array) -> void:
 		damage = stats.sharp_damage
 		stack.sharp_hits -= 1
 		_weapon.inventory.sync()
-	target.call(&"apply_damage", _make_info(stats, damage, point))
+	var info: DamageInfo = _make_info(stats, damage, point)
+	if SwingCombo.is_finisher(stats, swing):
+		info.knockback = stats.finisher_knockback
+	target.call(&"apply_damage", info)
 
 
 @rpc("authority", "call_remote", "reliable")

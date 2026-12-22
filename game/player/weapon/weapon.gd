@@ -29,6 +29,9 @@ const SHOVE_TIME: float = 0.38
 const SHOVE_PEAK: float = 0.3  # доля времени до самой дальней точки
 const SHOVE_REACH: Vector3 = Vector3(-0.12, 0.05, -0.26)
 const SHOVE_TURN: Vector3 = Vector3(0.1, 0.25, 0.75)  # радианы
+## Куда клонит голову за взмахом: справа, слева, сверху. Градусы: x — вниз-вверх, z — набок.
+const SWING_LEAN: Array[Vector3] = [Vector3(0.0, 0.0, 0.9), Vector3(0.0, 0.0, -0.9), Vector3(-1.4, 0.0, 0.0)]
+const FINISHER_SHAKE: float = 0.3
 const SHOVE_SHAKE: float = 0.45
 ## Нажатие чуть раньше срока не теряется, а ждёт готовности столько секунд.
 const CLICK_BUFFER: float = 0.18
@@ -75,6 +78,8 @@ var _click_left: float = 0.0
 var _is_reload_wanted: bool = false
 ## Взмах уже начат, до удара осталось столько секунд. -1, если не замахиваемся.
 var _strike_left: float = -1.0
+var _combo: SwingCombo = SwingCombo.new()
+var _swing_index: int = 0
 var _is_sawing: bool = false
 var _shove_left: float = 0.0
 var _saw_tick_left: float = 0.0
@@ -464,7 +469,8 @@ func _swing() -> bool:
 		return false
 	_set_ready_in(stats.fire_interval)
 	_strike_left = stats.strike_delay
-	_show_swing.rpc()
+	_swing_index = _combo.advance(stats, _clock)
+	_show_swing.rpc(_swing_index)
 	return true
 
 
@@ -555,10 +561,12 @@ func _show_dry_click() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _show_swing() -> void:
+func _show_swing(index: int) -> void:
 	if stats == null:
 		return
-	_model.play_swing(stats)
+	_model.play_swing(stats, index)
+	_swing_index = index
+	_kick_camera.kick(SWING_LEAN[index % SWING_LEAN.size()] * deg_to_rad(27.0))
 	_play_action(stats.swing_sounds)
 
 
@@ -568,6 +576,8 @@ func _show_strike(mark: Array) -> void:
 		return
 	_model.play_strike()
 	_kick_springs()
+	if SwingCombo.is_finisher(stats, _swing_index):
+		_shake = minf(_shake + FINISHER_SHAKE, 1.0)
 	if _show_mark(mark, false):
 		_play_action(stats.strike_sounds)
 	else:

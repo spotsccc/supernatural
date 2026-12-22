@@ -48,6 +48,11 @@ enum Kind {
 ## Через сколько после начала взмаха удар достаёт до цели, в секундах.
 @export var strike_delay: float = 0.0
 @export var stamina_cost: float = 0.0
+## Сколько разных взмахов идут по очереди. Последний из них сильнее отбрасывает врага.
+@export var swing_count: int = 1
+@export var finisher_knockback: float = 0.0
+## После такой паузы снова первый взмах. Третий удар ждёт сил, поэтому пауза длинная.
+@export var combo_time: float = 3.0
 ## Урон заточенным топором. На сколько ударов хватает заточки, решает точило в церкви.
 @export var sharp_damage: float = 0.0
 

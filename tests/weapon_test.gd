@@ -66,6 +66,7 @@ func _ready() -> void:
 		await _test_magazine()
 		await _test_switching()
 		await _test_melee()
+		await _test_swings()
 		await _test_shove()
 		await _test_chainsaw()
 		await _test_host_checks()
@@ -238,6 +239,25 @@ func _test_melee() -> void:
 	await _wait(0.5)
 	_check("без сил топором не взмахнуть", _weapon.try_fire(_weapon.get_parent(), null), false)
 	_weapon.release_trigger()
+
+
+## Взмахи идут по очереди, третий отбрасывает сильнее. Урон у всех один. После паузы счёт сначала.
+func _test_swings() -> void:
+	await _wait(3.2)
+	_hold(&"axe")
+	var target: Target = _add_target(Hitbox.Group.CHEST, 1000, 1.3)
+	var knocks: Array[float] = []
+	var damages: Array[int] = []
+	for i: int in 5:
+		var before: int = target.health
+		await _use_once()
+		knocks.append(target.last.knockback)
+		damages.append(before - target.health)
+		if i == 3:
+			await _wait(3.2)
+	_check("третий взмах отбрасывает сильнее", knocks, [1.5, 1.5, 3.0, 1.5, 1.5] as Array[float])
+	_check("урон у всех взмахов один", damages, [34, 34, 34, 34, 34] as Array[int])
+	target.free()
 
 
 ## Толчок не тратит силы, но больше трёх подряд не выйдет. Сквозь стену и за спину не достаёт.
