@@ -78,7 +78,7 @@ func play_take() -> void:
 		var is_aimed: bool = absf(angle_difference(_player.rotation.y, angles.y)) < 0.03 \
 			and absf(head.rotation.x - angles.x) < 0.03
 		var distance: float = target.global_position.distance_to(_player.global_position)
-		var is_near: bool = distance < weapon.stats.max_range - 0.1
+		var is_near: bool = distance < weapon.stats.max_range + 0.1
 		if weapon.stats.kind == WeaponStats.Kind.SAW:
 			if is_near != is_holding:
 				is_holding = is_near

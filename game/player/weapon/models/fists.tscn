@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/player/weapon/models/fists_model.gd" id="script"]
-[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/fist.glb" id="hand"]
 [ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
 [ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
 
@@ -9,7 +9,7 @@
 script = ExtResource("script")
 
 [node name="RightHand" parent="." instance=ExtResource("hand")]
-transform = Transform3D(0.80107, -0.58314, 0.13504, 0.59737, 0.7646, -0.24192, 0.03782, 0.27447, 0.96085, 0.02, -0.05, -0.02)
+transform = Transform3D(0.80107, -0.58314, 0.13504, 0.59737, 0.7646, -0.24192, 0.03782, 0.27447, 0.96085, 0.02, -0.02, -0.03)
 
 [node name="Glove" parent="RightHand/Hand" index="0"]
 material_override = ExtResource("glove")
@@ -18,7 +18,7 @@ material_override = ExtResource("glove")
 material_override = ExtResource("sleeve")
 
 [node name="LeftHand" parent="." instance=ExtResource("hand")]
-transform = Transform3D(-0.80107, 0.58314, -0.13504, 0.59737, 0.7646, -0.24192, 0.03782, 0.27447, 0.96085, -0.28, -0.06, -0.04)
+transform = Transform3D(-0.80107, 0.58314, -0.13504, 0.59737, 0.7646, -0.24192, 0.03782, 0.27447, 0.96085, -0.28, -0.03, -0.05)
 
 [node name="Glove" parent="LeftHand/Hand" index="0"]
 material_override = ExtResource("glove")
