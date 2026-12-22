@@ -44,8 +44,11 @@ func _run_host() -> void:
 	await get_tree().create_timer(1.0).timeout
 	RunState.ring_bell()
 	await get_tree().create_timer(1.5).timeout
-	ghoul.apply_damage(DamageInfo.create(
-		999.0, DamageInfo.Source.RIFLE, ghoul.global_position + Vector3.UP * 0.3, Vector3.FORWARD))
+	var shot := DamageInfo.create(
+		999.0, DamageInfo.Source.RIFLE, ghoul.global_position + Vector3.UP * 0.3, Vector3.FORWARD)
+	# От слабого толчка враг может упасть готовой анимацией, а клиент ниже ждёт тряпичную куклу.
+	shot.knockback = WalkingEnemy.RAGDOLL_KNOCK
+	ghoul.apply_damage(shot)
 	await multiplayer.peer_disconnected
 
 
