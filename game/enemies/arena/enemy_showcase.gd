@@ -59,6 +59,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _play(scene: int) -> void:
 	_take += 1
+	var take: int = _take
 	if _arena != null:
 		_arena.queue_free()
 	for dummy: Dummy in _dummies:
@@ -66,10 +67,15 @@ func _play(scene: int) -> void:
 	_dummies.clear()
 	HitEffects.clear(get_tree())
 	await get_tree().physics_frame
+	# Клавишу могли нажать ещё раз, пока ждали: играет только последний запуск.
+	if take != _take:
+		return
 	_arena = EnemyArena.new()
 	add_child(_arena)
 	await _arena.ready_to_play
-	await _play_scene(scene, _take)
+	if take != _take:
+		return
+	await _play_scene(scene, take)
 
 
 ## Потомок показывает свои сценки (strong_showcase.gd).
@@ -106,6 +112,8 @@ func _play_look_around(take: int) -> void:
 	zombie.queue_free()
 	_caption.text = "Выстрел: вурдалак бросается без осмотра"
 	await _wait(0.8)
+	if take != _take:
+		return
 	NoiseBus.report(NoiseEvent.Kind.REVOLVER, dummy.position + Vector3.UP)
 	await _wait(2.6)
 
@@ -143,6 +151,8 @@ func _play_ghoul(take: int) -> void:
 		return
 	_strike(ghouls[0], 25.0, DamageInfo.Source.REVOLVER)
 	await _wait(0.8)
+	if take != _take:
+		return
 	_strike(ghouls[1], 25.0, DamageInfo.Source.REVOLVER)
 	await _wait(2.5)
 

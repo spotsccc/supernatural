@@ -9,3 +9,4 @@
 - Файлы `.uid` и `.import` коммитятся вместе со своим файлом.
 - Проверка: `GODOT=/путь/к/godot tests/run_all.sh`. После клонирования один раз `godot --headless --import --path .`.
 - Картинку можно снять без видеокарты: пакеты `mesa-vulkan-drivers` и `xvfb`, ключ `--write-movie`. Улица рисуется около 1 кадра в секунду.
+- Проект, открытый в редакторе, обновляй через `tools/update_open_project.sh`, порядок в [docs/updating.md](docs/updating.md). Закрывать Godot не нужно.

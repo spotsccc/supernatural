@@ -32,7 +32,9 @@ func make_remote() -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for surface: int in part.get_surface_override_material_count():
-			(part.get_surface_override_material(surface) as BaseMaterial3D).use_z_clip_scale = false
+			var material: BaseMaterial3D = part.get_surface_override_material(surface) as BaseMaterial3D
+			if material != null:
+				material.use_z_clip_scale = false
 
 
 ## Достаём снизу.
@@ -103,6 +105,8 @@ func _prepare_mesh(part: MeshInstance3D) -> void:
 	part.layers = VIEW_LAYER
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for surface: int in part.get_surface_override_material_count():
+		if part.get_active_material(surface) is ShaderMaterial:
+			continue  # пламя факела: глубину сжимает его собственный шейдер
 		var material: BaseMaterial3D = part.get_active_material(surface).duplicate() as BaseMaterial3D
 		material.use_z_clip_scale = true
 		material.z_clip_scale = Z_CLIP_SCALE

@@ -17,6 +17,7 @@
 | Лобби и слоты | `game/network/lobby.gd` | `Lobby.slots`. Сигнал `bot_needed` просит бота. Подробнее в [network.md](network.md). |
 | Появление игроков | `game/network/player_spawner.gd` | Места старта — `Marker3D` в группе `player_spawns`. |
 | Боты | `game/bots/bot_director.gd` | Автозагрузка `Bots`. Бот — обычный `Player`, которого на хосте ведёт дочерний узел `BotBrain`. В тестах: `Bots.add_brain(player)`. Подробнее в [bots.md](bots.md). |
+| Факел | `game/player/torch/hand_torch.gd` | Горит ли, решает `Player.is_torch_lit`, видят все. Сам факел — `player.torch`, группа `torches`. Свет и яркость — узел `Torch` в `player.tscn`. Вплотную к стене свой свет убавляется, в зале церкви тень даёт только свой факел. У чужих факелов радиус света меньше, это ради частоты кадров. |
 | Итоги забега | `game/network/run_stats.gd` | Подъём: `RunStats.add_revive(id_спасателя, id_поднятого)`. Убийства считаются сами по сигналу `Enemy.died`. |
 | Город | `game/world/town.gd` | Дома, лут, спящие и улики по зерну. Подробнее в [town.md](town.md). |
 | Пробные сцены | `game/playtest/` | Дом, церковь и сильные враги без забега целиком. Подробнее в [playtests.md](playtests.md). |

@@ -18,6 +18,9 @@
 [ext_resource type="Script" path="res://game/player/components/salt_placer.gd" id="salt_placer"]
 [ext_resource type="PackedScene" path="res://game/items/models/salt.tscn" id="salt_model"]
 [ext_resource type="Script" path="res://game/world/floor_creaks.gd" id="creaks"]
+[ext_resource type="Script" path="res://game/player/torch/hand_torch.gd" id="hand_torch"]
+[ext_resource type="PackedScene" path="res://game/player/torch/torch_view.tscn" id="torch_view"]
+[ext_resource type="Script" path="res://game/world/light/flame_light.gd" id="flame_light"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 resource_local_to_scene = true
@@ -34,7 +37,7 @@ radius = 0.15
 properties/0/path = NodePath(".:is_crouching")
 properties/0/spawn = true
 properties/0/replication_mode = 2
-properties/1/path = NodePath(".:is_flashlight_on")
+properties/1/path = NodePath(".:is_torch_lit")
 properties/1/spawn = true
 properties/1/replication_mode = 2
 
@@ -55,14 +58,10 @@ current = true
 fov = 80.0
 near = 0.03
 
-[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D" unique_id=1471970786]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.2, 0)
-visible = false
-light_color = Color(1, 0.93, 0.8, 1)
-light_energy = 6.0
-shadow_enabled = true
-spot_range = 22.0
-spot_angle = 28.0
+[node name="TorchHolder" type="Node3D" parent="Head/Camera3D"]
+transform = Transform3D(0.96593, 0.25068, -0.06447, -0.25882, 0.93557, -0.24011, 0, 0.24869, 0.96858, -0.43, -0.32, -0.58)
+
+[node name="TorchView" parent="Head/Camera3D/TorchHolder" instance=ExtResource("torch_view")]
 
 [node name="Weapon" parent="Head/Camera3D" unique_id=475037367 instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.15, -0.4)
@@ -72,6 +71,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.2, -0.45)
 script = ExtResource("salt_placer")
 
 [node name="Sack" parent="Head/Camera3D/SaltPlacer" instance=ExtResource("salt_model")]
+
+[node name="Torch" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+script = ExtResource("hand_torch")
+
+[node name="Light" type="OmniLight3D" parent="Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, -0.2)
+visible = false
+light_color = Color(1, 0.6, 0.28, 1)
+light_energy = 2.6
+light_cull_mask = 4294967289
+shadow_enabled = true
+shadow_blur = 2.0
+omni_range = 3.4
+omni_attenuation = 0.3
+script = ExtResource("flame_light")
+flicker = 0.1
+
+[node name="HandLight" type="OmniLight3D" parent="Torch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.15, -0.35)
+visible = false
+light_color = Color(1, 0.66, 0.36, 1)
+light_energy = 0.6
+light_cull_mask = 6
+omni_range = 3.2
 
 [node name="Hud" parent="." instance=ExtResource("hud")]
 

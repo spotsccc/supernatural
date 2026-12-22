@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6tkd1elas8ui"
-path="res://.godot/imported/ghoul_Image_2.jpg-2ca1049b26a7bcb1065f0cbff7a1035e.ctex"
+path.s3tc="res://.godot/imported/ghoul_Image_2.jpg-2ca1049b26a7bcb1065f0cbff7a1035e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f01dfaf022a02a096b98b83ce68a4c9b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://game/enemies/ghoul/ghoul_Image_2.jpg"
-dest_files=["res://.godot/imported/ghoul_Image_2.jpg-2ca1049b26a7bcb1065f0cbff7a1035e.ctex"]
+dest_files=["res://.godot/imported/ghoul_Image_2.jpg-2ca1049b26a7bcb1065f0cbff7a1035e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

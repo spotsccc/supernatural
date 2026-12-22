@@ -12,6 +12,12 @@ extends Resource
 ## Погоня днём кончается после стольких секунд тишины.
 @export var hunting_calm_time: float = 60.0
 
+@export_group("Свет факела")
+## Факел ближе этого расстояния будит спящего, в метрах.
+@export var torch_distance: float = 2.0
+## Сколько секунд он светит, пока враг не проснётся. Столько же враг успокаивается, если факел ушёл.
+@export var torch_time: float = 1.5
+
 @export_group("Взгляд")
 ## Сколько секунд враг открывает глаза и ещё ничего не видит.
 @export var look_delay: float = 0.6
