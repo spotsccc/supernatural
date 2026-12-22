@@ -29,7 +29,7 @@ extends Resource
 
 @export_group("Тьма")
 ## Урон одного удара Тьмы и пауза между ударами, в секундах.
-@export var darkness_damage: float = 5.0
+@export var darkness_damage: float = 20.0
 @export var darkness_interval: float = 1.0
 
 @export_group("Подготовка")

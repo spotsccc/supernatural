@@ -27,3 +27,15 @@ extends Resource
 @export var night_calm_time: float = 6.0
 ## На каком расстоянии от алтаря враг останавливается.
 @export var altar_stop_distance: float = 1.6
+
+@export_group("Сонное дыхание")
+## Дальше этого расстояния спящего не слышно даже в той же комнате.
+@export var breath_room_distance: float = 10.0
+## Расстояние, на котором дыхание звучит в полную громкость записи. Ближе громче, дальше тише.
+@export var breath_unit_size: float = 1.8
+## Через стену слышно только ближе этого расстояния и на столько децибел тише.
+@export var breath_wall_distance: float = 2.6
+@export var breath_wall_db: float = -7.0
+## Кто идёт быстрее, чем крадучись, глушит дыхание своими шагами: через стену совсем, в комнате на столько.
+@export var breath_quiet_speed: float = 2.3
+@export var breath_steps_db: float = -9.0

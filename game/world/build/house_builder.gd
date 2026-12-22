@@ -6,6 +6,8 @@ const P := preload("res://game/world/build/house_plans.gd")
 const LEAF_THICKNESS: float = 0.07
 ## Насколько второй этаж нависает над улицей.
 const JETTY: float = 0.32
+## Пролом в потолке. В крыше над ним дыра шире, чтобы свет падал отвесно.
+const HOLE := Vector2(1.15, 1.0)
 
 var plan: Dictionary
 var kit: MeshKit
@@ -13,12 +15,18 @@ var walls: WallKit
 var root: House
 var interior: HouseInterior
 var doors: Node3D
+## Отдельная случайность досок и обломков, см. WallKit.boards.
+var ruin := RandomNumberGenerator.new()
+var light: HouseLight
 
 
 func build(id: String, p_plan: Dictionary) -> House:
 	plan = p_plan
 	kit = MeshKit.new(hash(id))
 	walls = WallKit.new(kit)
+	ruin.seed = hash(id) + 1
+	light = HouseLight.new()
+	light.name = "Light"
 	root = House.new()
 	root.name = id.to_pascal_case()
 	interior = HouseInterior.new()
@@ -27,6 +35,7 @@ func build(id: String, p_plan: Dictionary) -> House:
 	doors.name = "Doors"
 	root.add_child(doors)
 	root.add_child(interior)
+	root.add_child(light)
 	var size: Vector2 = plan.size
 	var bottom: float = P.FLOOR - P.STOREY - 0.3 if plan.has("basement") else -0.3
 	var top: float = P.FLOOR + plan.storeys * P.STOREY
@@ -52,6 +61,7 @@ func build(id: String, p_plan: Dictionary) -> House:
 			var area: Rect2 = hole.grow(0.7)
 			interior.stair_areas.append(AABB(Vector3(area.position.x, level_y(level) - 0.5, area.position.y), Vector3(area.size.x, 1.0, area.size.y)))
 	_sign()
+	_light()
 	kit.build(root)
 	return root
 
@@ -144,8 +154,45 @@ func _joists(rect: Rect2, y: float) -> void:
 func _ceiling() -> void:
 	var y: float = level_y(plan.storeys)
 	var rect: Rect2 = _area(0)
-	kit.solid(&"wood", Vector3(0, y - 0.1, 0), Vector3(rect.size.x, 0.2, rect.size.y), Palette.PLANK, MeshKit.FIBRE)
+	for part: Rect2 in cut(rect, _roof_holes(HOLE)):
+		kit.solid(&"wood", Vector3(part.get_center().x, y - 0.1, part.get_center().y), Vector3(part.size.x, 0.2, part.size.y), Palette.PLANK, MeshKit.FIBRE)
 	_joists(rect, y - 0.2)
+
+
+func _roof_holes(size: Vector2) -> Array[Rect2]:
+	var holes: Array[Rect2] = []
+	for center: Vector2 in plan.get("roof_holes", []):
+		holes.append(Rect2(center - size * 0.5, size))
+	return holes
+
+
+## Темнота дома, щели для лучей и свет из проломов. Всё считает HouseLight уже в игре.
+func _light() -> void:
+	var probe := ReflectionProbe.new()
+	probe.name = "Gloom"
+	probe.position = root.bounds.get_center()
+	# Край в толще стен: внутренняя сторона уже в темноте, уличная ещё нет.
+	probe.size = root.bounds.size + Vector3(0.5, 0.0, 0.5)
+	IndoorAir.setup(probe, &"house_air")
+	light.add_child(probe)
+	var y: float = level_y(plan.storeys) - 0.2
+	for hole: Rect2 in _roof_holes(HOLE):
+		var center := Vector3(hole.get_center().x, y, hole.get_center().y)
+		light.roof_holes.append(Transform3D(Basis.from_scale(Vector3(HOLE.x, 1.0, HOLE.y)), center))
+		_debris(center - Vector3(0, P.STOREY - 0.2, 0))
+
+
+## Обломки крыши под проломом. Без коллизии: лежат низко, и сетка врагов от них не зависит.
+func _debris(center: Vector3) -> void:
+	var saved: int = kit.rng.state
+	for i in 16:
+		var spot: Vector3 = center + Vector3(ruin.randfn(0.0, 0.38), 0.03, ruin.randfn(0.0, 0.34))
+		var turn := Basis.from_euler(Vector3(ruin.randf_range(-0.15, 0.15), ruin.randf() * TAU, ruin.randf_range(-0.15, 0.15)))
+		if i % 4 == 0:
+			kit.box(&"wood", spot, Vector3(ruin.randf_range(0.4, 0.8), 0.04, 0.12), Palette.PLANK, MeshKit.FIBRE, turn, 0.01)
+		else:
+			kit.box(&"stone", spot, Vector3(ruin.randf_range(0.14, 0.3), 0.035, ruin.randf_range(0.12, 0.24)), Palette.ROOF, MeshKit.SPOTS, turn, 0.015)
+	kit.rng.state = saved
 
 
 func _outer_walls(level: int) -> void:
@@ -180,7 +227,9 @@ func _outer_walls(level: int) -> void:
 			walls.masonry(length, 0.0, 0.75, out, openings, out + 0.05)
 		for opening: Dictionary in openings:
 			if opening.kind == "window":
-				walls.window_frame(opening, P.WALL + (JETTY * 2.0 if is_street_side else 0.0))
+				var thickness: float = P.WALL + (JETTY * 2.0 if is_street_side else 0.0)
+				walls.window_frame(opening, thickness)
+				walls.boards(opening, thickness * 0.5 + 0.09, ruin, light.gaps)
 			else:
 				walls.door_frame(opening, P.WALL)
 				_door(opening, P.WALL)
@@ -420,7 +469,11 @@ func _roof() -> void:
 	var depth: float = size.y + P.WALL + front
 	var roof := RoofKit.new(kit)
 	kit.frame = Transform3D(Basis.IDENTITY, Vector3(0, 0, front * 0.5))
-	var top: float = roof.gable(y - 0.02, size.x + P.WALL, depth, pitch, 0.55)
+	var broken: Array[Rect2] = []
+	for hole: Rect2 in _roof_holes(HOLE + Vector2(0.7, 0.7)):
+		hole.position.y -= front * 0.5
+		broken.append(hole)
+	var top: float = roof.gable(y - 0.02, size.x + P.WALL, depth, pitch, 0.55, 0.02, broken)
 	kit.frame = Transform3D.IDENTITY
 	var x: float = size.x * 0.5
 	var back: float = -size.y * 0.5 - P.WALL * 0.5

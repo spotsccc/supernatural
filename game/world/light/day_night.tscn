@@ -2,6 +2,15 @@
 
 [ext_resource type="Script" path="res://game/world/light/day_night.gd" id="1"]
 [ext_resource type="Shader" path="res://game/world/light/sky.gdshader" id="2"]
+[ext_resource type="Script" path="res://game/world/light/dark_veil.gd" id="3"]
+[ext_resource type="Shader" path="res://game/world/light/dark_veil.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="veilmat"]
+render_priority = -100
+shader = ExtResource("4")
+
+[sub_resource type="QuadMesh" id="screen"]
+size = Vector2(2, 2)
 
 [sub_resource type="ShaderMaterial" id="skymat"]
 shader = ExtResource("2")
@@ -39,3 +48,11 @@ shadow_enabled = true
 shadow_blur = 1.2
 directional_shadow_max_distance = 90.0
 directional_shadow_blend_splits = true
+
+[node name="DarkVeil" type="MeshInstance3D" parent="."]
+visible = false
+extra_cull_margin = 16384.0
+cast_shadow = 0
+mesh = SubResource("screen")
+material_override = SubResource("veilmat")
+script = ExtResource("3")

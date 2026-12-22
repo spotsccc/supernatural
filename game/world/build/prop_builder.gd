@@ -15,7 +15,7 @@ static func names() -> Array[String]:
 		"chest", "barrel", "crate", "stool", "basket", "clock", "table", "workbench", "table_round", "rug_red", "rug_blue",
 		"picture", "mirror", "mirror_covered", "frost", "salt_line", "hook", "blood_trail", "blood", "blood_wall", "slime", "note",
 		"splinters", "limb", "books", "hay", "sack",
-		"well", "cart", "woodpile", "stump", "fence", "fence_broken", "stone_wall", "grave", "cross", "lantern_post", "candles", "pew",
+		"well", "cart", "woodpile", "stump", "fence", "fence_broken", "stone_wall", "grave", "cross", "lantern_post", "candles", "torch", "pew",
 		"trough", "barrel_flowers", "rubble",
 	]
 
@@ -649,6 +649,14 @@ func _candles() -> void:
 		kit.cylinder(&"metal", Vector3(i * 0.28, 1.2, 0), 0.03, 0.05, 0.08, 7, Palette.IRON, 0.0)
 		kit.cylinder(&"stone", Vector3(i * 0.28, 1.23, 0), 0.16 + 0.05 * (1 - absi(i)), 0.035, 0.032, 7, Palette.LINEN.lightened(0.2), 0.0)
 	kit.collide_box(&"metal", Vector3(0, 0.7, 0), Vector3(0.3, 1.4, 0.3))
+
+
+## Факел на стене: Z смотрит в зал. Огонь добавляет ChurchBuilder.
+func _torch() -> void:
+	kit.box(&"metal", Vector3(0, 0, 0.02), Vector3(0.12, 0.3, 0.04), Palette.IRON)
+	kit.beam(&"metal", Vector3(0, -0.02, 0.02), Vector3(0, 0.02, 0.27), 0.04, 0.04, Palette.IRON)
+	kit.beam(&"wood", Vector3(0, -0.28, 0.17), Vector3(0, 0.34, 0.37), 0.065, 0.065, Palette.TIMBER)
+	kit.cylinder(&"wood", Vector3(0, 0.26, 0.35), 0.16, 0.06, 0.075, 7, Palette.TIMBER.darkened(0.6))
 
 
 func _pew() -> void:

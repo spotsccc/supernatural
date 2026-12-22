@@ -23,7 +23,7 @@ golem_scene = ExtResource("golem")
 altar_radius = 2.2
 extinguish_time = 4.0
 light_time = 3.0
-darkness_damage = 5.0
+darkness_damage = 20.0
 darkness_interval = 1.0
 blessed_rounds = Dictionary[StringName, int]({
 &"ammo_revolver": 6,

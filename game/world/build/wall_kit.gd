@@ -4,6 +4,8 @@ extends RefCounted
 ## Стена строится в своих осях: X вдоль, Y вверх, Z наружу.
 
 const BEAM: float = 0.2
+## Доски висят снаружи, где темноту дома уже не посчитать, поэтому их изнанка просто чёрная.
+const INNER_BOARD := Color(0.07, 0.05, 0.04)
 
 var kit: MeshKit
 
@@ -208,6 +210,51 @@ func _shutter(hinge: Vector3, side: int, open: float, tilt: float, width: float,
 	for y: float in [0.2, 0.8]:
 		kit.box(&"wood", hinge + basis * Vector3(side * width * 0.5, height * y, 0.03), Vector3(width, 0.09, 0.03),
 			Palette.TIMBER, MeshKit.FIBRE, basis)
+
+
+## Окно забито досками снаружи. Щели между ними записывает в gaps: через них в дом бьют лучи.
+## z — где кончается рама. Свой rng, чтобы доски не меняли узор кладки и мест под мебель.
+func boards(opening: Dictionary, z: float, rng: RandomNumberGenerator, gaps: Array[Transform3D]) -> void:
+	var saved: int = kit.rng.state
+	var y: float = opening.y - 0.06
+	var top: float = opening.y + opening.h + 0.08
+	var center: float = z + 0.022
+	# Не в каждом окне есть дыра: полностью глухие делают редкий луч заметнее.
+	var broken: int = rng.randi_range(1, 4) if rng.randf() < 0.3 else -1
+	var row: int = 0
+	while y < top - 0.04:
+		var height: float = minf(rng.randf_range(0.17, 0.25), top - y)
+		var tilt := Basis(Vector3.BACK, rng.randf_range(-0.012, 0.012))
+		var length: float = opening.w + rng.randf_range(0.24, 0.42)
+		var shift: float = rng.randf_range(-0.05, 0.05)
+		if row == broken:
+			# От сломанной доски остался обломок с одной стороны.
+			var part: float = rng.randf_range(0.25, 0.5)
+			var side: float = -1.0 if rng.randf() < 0.5 else 1.0
+			kit.box(&"wood", Vector3(opening.t + side * length * (1.0 - part) * 0.5, y + height * 0.5, center),
+				Vector3(length * part, height, 0.035), Palette.TIMBER_LIGHT, MeshKit.FIBRE, tilt, 0.012, [], INNER_BOARD)
+			var hole: float = opening.w * 0.5 + length * 0.5 - length * part
+			_gap(gaps, opening.t - side * (opening.w - hole) * 0.5, y + height * 0.5, z, hole, height)
+		else:
+			kit.box(&"wood", Vector3(opening.t + shift, y + height * 0.5, center + rng.randf_range(0.0, 0.012)),
+				Vector3(length, height + 0.012, 0.035), Palette.TIMBER_LIGHT.lerp(Palette.TIMBER, rng.randf() * 0.7), MeshKit.FIBRE, tilt, 0.004, [], INNER_BOARD)
+		y += height
+		if rng.randf() < 0.42 and y > opening.y + 0.05 and y < opening.y + opening.h - 0.1:
+			var slit: float = rng.randf_range(0.02, 0.05)
+			_gap(gaps, opening.t, y + slit * 0.5, z, opening.w, slit)
+			y += slit
+		row += 1
+	# Стойки, к которым прибиты доски, и ещё одна доска наискось поверх.
+	var lean: float = rng.randf_range(0.15, 0.3) * (-1.0 if rng.randf() < 0.5 else 1.0)
+	kit.box(&"wood", Vector3(opening.t, opening.y + opening.h * rng.randf_range(0.4, 0.6), center + 0.05),
+		Vector3(opening.w + 0.35, 0.16, 0.03), Palette.PLANK, MeshKit.FIBRE, Basis(Vector3.BACK, lean), 0.006)
+	kit.collide_box(&"wood", Vector3(opening.t, opening.y + opening.h * 0.5, center), Vector3(opening.w + 0.2, opening.h + 0.1, 0.05))
+	kit.rng.state = saved
+
+
+## Щель в осях дома: X вдоль, Y вверх, Z наружу, размеры лежат в масштабе.
+func _gap(gaps: Array[Transform3D], x: float, y: float, z: float, width: float, height: float) -> void:
+	gaps.append(kit.frame * Transform3D(Basis.from_scale(Vector3(width, height, 1.0)), Vector3(x, y, z)))
 
 
 ## Коробка двери: косяки и перемычка.
