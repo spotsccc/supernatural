@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/rifle.tscn" id="m"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/western_1.wav" id="s1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/western_2.wav" id="s2"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/shots/western_3.wav" id="s3"]
+
+[resource]
+script = ExtResource("1")
+item_id = &"rifle"
+source = 7
+noise = 9
+damage = 130.0
+fire_interval = 1.5
+max_range = 150.0
+knockback = 2.0
+ammo_id = &"ammo_rifle"
+magazine_size = 5
+reload_time = 2.6
+kick_distance = 0.11
+kick_angle = 9.0
+recoil_tempo = 1.15
+camera_kick = 3.4
+camera_kick_side = 0.4
+shake = 0.75
+spread_min = 0.05
+spread_max = 0.05
+model_scene = ExtResource("m")
+blast_scale = 1.35
+blast_light = 6.5
+blast_sparks = 20
+blast_smoke = 4
+shot_sounds = Array[AudioStream]([ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])

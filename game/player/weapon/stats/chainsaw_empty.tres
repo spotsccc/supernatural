@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponStats" format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/models/chainsaw.tscn" id="m"]
+
+[resource]
+script = ExtResource("1")
+kind = 1
+item_id = &"chainsaw"
+source = 4
+noise = 3
+damage = 25.0
+uses_multipliers = false
+fire_interval = 1.5
+max_range = 1.7
+hit_radius = 0.12
+knockback = 0.9
+strike_delay = 0.45
+kick_distance = 0.03
+kick_angle = -3.0
+recoil_tempo = 0.9
+camera_kick = -1.2
+camera_kick_side = 0.8
+shake = 0.45
+model_scene = ExtResource("m")
