@@ -152,7 +152,8 @@ func _free_points(rect: Rect2, y: float, busy: Array[Rect2], area: float) -> voi
 		x += 0.3
 	var taken: Array[Vector2] = []
 	var bodies: int = clampi(int(area / 9.0), 1, 4)
-	for i in bodies + 3:
+	# Последние — запасные места для спящих: часть точек отсеет SleepPlanner.
+	for i in bodies + 3 + 3:
 		var best: Vector2 = Vector2.INF
 		var best_distance: float = 1.15
 		for point: Vector2 in free:
@@ -167,7 +168,7 @@ func _free_points(rect: Rect2, y: float, busy: Array[Rect2], area: float) -> voi
 			return
 		taken.append(best)
 		var place := Vector3(best.x, y, best.y)
-		if i < bodies:
+		if i < bodies or i >= bodies + 3:
 			interior.sleep_points.append(place)
 		else:
 			interior.floor_points.append(place)

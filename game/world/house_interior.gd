@@ -18,6 +18,8 @@ extends Node3D
 ## Роли комнаты через запятую: bedroom, kitchen...
 @export var room_roles: PackedStringArray = []
 @export var sleep_points: PackedVector3Array = []
+## Для каждой точки сна повороты, при которых лежащий зомби не задевает стен, мебели и дверей.
+@export var sleep_yaws: Array[PackedFloat32Array] = []
 @export var floor_points: PackedVector3Array = []
 ## Точки на стенах: Z смотрит в комнату.
 @export var wall_points: Array[Transform3D] = []

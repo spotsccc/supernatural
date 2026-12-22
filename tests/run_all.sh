@@ -54,10 +54,25 @@ run_network() {
 	fi
 }
 
+# Один процесс: имя журнала, сцена, аргументы после «--».
+run_local() {
+	name="$1"
+	scene="$2"
+	shift 2
+	{ "$GODOT" --headless --fixed-fps 60 --quit-after 100000 --path . "res://$scene" -- "$@" > "$LOGS/$name.log" 2>&1; echo $? > "$LOGS/$name.code"; } &
+}
+
 for scene in tests/*_test.tscn; do
 	is_network_only "$scene" && continue
 	name="$(basename "$scene" .tscn)"
-	{ "$GODOT" --headless --fixed-fps 60 --quit-after 100000 --path . "res://$scene" > "$LOGS/$name.log" 2>&1; echo $? > "$LOGS/$name.code"; } &
+	if [ "$name" = town_test ]; then
+		# Самая долгая проверка: 200 зёрен делим на четыре процесса.
+		for first in 1 51 101 151; do
+			run_local "${name}_$first" "$scene" 50 "$first"
+		done
+		continue
+	fi
+	run_local "$name" "$scene"
 done
 wait
 for log in "$LOGS"/*.log; do
