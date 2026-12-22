@@ -51,10 +51,16 @@ const MASS: Dictionary = {&"Hips": 10.0, &"Spine02": 7.0, &"Spine01": 7.0, &"Spi
 ## Сила удара пули в саму кость при смерти, Н·с.
 @export var death_impulse: float = 14.0
 ## С какой скоростью тело отбрасывает при смерти, м/с, и какая доля уходит вверх.
+## Оружие с сильным толчком (дробовик) добавляет к death_speed: см. get_death_speed.
 @export var death_speed: float = 5.0
 @export var death_lift: float = 0.25
 ## Общая сила вздрагивания: 1 — как задумано, 2 — вдвое сильнее.
 @export var flinch_scale: float = 1.0
+
+## Толчок до этой скорости, м/с, считается обычным (револьвер, кулак, топор) и труп не разгоняет.
+const PLAIN_KNOCK: float = 1.5
+## На сколько м/с труп летит быстрее за каждый лишний м/с толчка.
+const KNOCK_TO_SPEED: float = 1.4
 
 var _skeleton: Skeleton3D
 var _flinch: HitFlinch
@@ -215,7 +221,7 @@ func _flail(axis: Vector3, degrees: float) -> void:
 
 ## Смерть: включаем физику костей и отбрасываем тело туда, куда летела пуля.
 ## Если точки нет (direction == ZERO), тело просто оседает под своим весом.
-func start_ragdoll(point: Vector3, direction: Vector3) -> void:
+func start_ragdoll(point: Vector3, direction: Vector3, knock: float = 0.0) -> void:
 	if _simulator == null:
 		_build_ragdoll()
 		_simulator.physical_bones_start_simulation()
@@ -230,13 +236,17 @@ func start_ragdoll(point: Vector3, direction: Vector3) -> void:
 		var body: PhysicalBone3D = node as PhysicalBone3D
 		var height: float = maxf(body.global_position.y - ground, 0.0)
 		var share: float = clampf(1.0 - absf(height - hit_height) / 1.6, 0.0, 1.0) * clampf(height / 0.9, 0.05, 1.0)
-		var velocity: Vector3 = (push + Vector3.UP * death_lift) * death_speed * share
+		var velocity: Vector3 = (push + Vector3.UP * death_lift) * get_death_speed(knock) * share
 		body.apply_central_impulse(velocity * body.mass)
 	# И отдельный удар в саму кость, чтобы её дёрнуло и тело закрутило.
 	var bone_name: StringName = nearest_bone(point)
 	var hit_body: PhysicalBone3D = _simulator.get_node_or_null(NodePath(String(bone_name))) as PhysicalBone3D
 	if hit_body != null:
 		hit_body.apply_impulse(direction.normalized() * death_impulse, point - hit_body.global_position)
+
+
+func get_death_speed(knock: float) -> float:
+	return death_speed + maxf(knock - PLAIN_KNOCK, 0.0) * KNOCK_TO_SPEED
 
 
 ## Голову разносит: прячем её и закрываем шею рваным мясом.
@@ -346,4 +356,6 @@ func _capsule_for(bone_name: StringName, scale: float) -> Array:
 
 func _bone_global_position(bone_name: StringName) -> Vector3:
 	var bone: int = _skeleton.find_bone(bone_name)
+	if bone == -1:  # head_end есть не у всех моделей
+		bone = _skeleton.find_bone(&"Head")
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin
