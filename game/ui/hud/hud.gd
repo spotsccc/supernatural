@@ -23,6 +23,14 @@ const PHASE_TITLES: Dictionary[RunState.Phase, String] = {
 	RunState.Phase.WAVE_3: "Ночь, волна 3 из 3",
 }
 
+## Сколько раз предупреждаем, что факел будит спящего. Дальше игрок уже знает.
+const TORCH_WARNINGS: int = 3
+
+## Игрок уже зажигал факел, клавишу больше не подсказываем. Помним между забегами.
+static var _knows_torch: bool = false
+static var _warnings_left: int = TORCH_WARNINGS
+
+var _was_warning: bool = false
 var _player: Player
 var _slots: Array[SlotView] = []
 var _hurt_tween: Tween
@@ -145,10 +153,32 @@ func _update_prompt() -> void:
 			_prompt_hint.text = "удерживать"
 	elif _player.salt_placer.is_held() and _player.can_act():
 		_prompt_hint.text = "ЛКМ — насыпать круг из соли"
+	elif _is_torch_warning():
+		_prompt.text = "[%s] погасить факел" % _get_key(&"torch")
+		_prompt_hint.text = "свет его будит"
 	elif _player.bandager.can_bandage() and _player.vitals.health <= _player.stats.max_health / 2.0:
 		_prompt_hint.text = "[%s] удерживать — перевязаться" % _get_key(&"bandage")
+	elif _needs_torch_hint():
+		_prompt_hint.text = "[%s] зажечь факел" % _get_key(&"torch")
 	_hold_bar.visible = progress > 0.0
 	_hold_bar.value = progress
+
+
+func _is_torch_warning() -> bool:
+	var is_waking: bool = _player.torch.is_waking_someone() and _player.can_act()
+	if _was_warning and not is_waking:
+		_warnings_left -= 1
+	_was_warning = is_waking
+	return is_waking and _warnings_left > 0
+
+
+## Темно там, где нет солнца: под крышей и ночью.
+func _needs_torch_hint() -> bool:
+	if _player.is_torch_lit:
+		_knows_torch = true
+	if _knows_torch or not _player.can_act():
+		return false
+	return RunState.is_night() or House.find_at(get_tree(), _player.global_position + Vector3.UP) != null
 
 
 func _get_key(action: StringName) -> String:

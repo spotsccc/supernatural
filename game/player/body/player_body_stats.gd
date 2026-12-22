@@ -17,6 +17,7 @@ extends Resource
 ## Насколько оружие у напарников ниже и ближе к телу, чем от первого лица: там оно висит у глаз.
 @export var two_handed_shift: Vector3 = Vector3(0.0, -0.15, 0.17)
 @export var one_handed_shift: Vector3 = Vector3(0.0, -0.17, 0.03)
+@export var torch_shift: Vector3 = Vector3(-0.05, -0.12, 0.08)
 ## Какую часть наклона взгляда берёт на себя корпус. Остальное добирают голова и руки.
 @export_range(0.0, 1.0) var torso_share: float = 0.45
 ## На сколько градусов корпус повёрнут боком, когда оружие держат двумя руками.

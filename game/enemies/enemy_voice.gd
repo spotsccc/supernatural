@@ -83,6 +83,12 @@ func play_attack() -> void:
 		_play_any(sounds.attack)
 
 
+## Ворчит сквозь сон. Дыхание вернётся само, когда звук кончится.
+func play_stir() -> void:
+	if sounds != null:
+		_play_any(sounds.growl)
+
+
 ## Пила режет несколько раз в секунду: начатый крик не обрываем, иначе враг заикается.
 func play_pain() -> void:
 	if sounds != null and not (playing and stream in sounds.pain):

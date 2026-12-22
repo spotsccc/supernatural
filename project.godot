@@ -169,7 +169,7 @@ sprint={
 "script": null
 )]
 }
-flashlight={
+torch={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,
 "resource_local_to_scene": false,

@@ -35,6 +35,7 @@ var is_night_hunter: bool = false
 
 var _home: House
 var _hearing: EnemyHearing
+var _torch_sense: TorchSense
 var _mover: EnemyMover
 var _hunter: EnemyHunter
 var _animator: EnemyAnimator
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_voice.sounds = sounds
 	_voice.position.y = 1.2
 	add_child(_voice)
+	_torch_sense = TorchSense.new(self)
 	if multiplayer.is_server():
 		_hearing = EnemyHearing.new(self)
 		_mover = _create_mover()
@@ -101,12 +103,23 @@ func _process(delta: float) -> void:
 	# У клиента сообщение о смерти может обогнать здоровье: тело уже падает, а числа ещё живые.
 	if not is_alive() or _is_fallen:
 		return
+	_feel_torch(delta)
 	_animator.is_snuffing = state == State.HUNTING and _is_at_altar()
 	_animator.tick(delta, global_position)
 	if _stagger_left > 0.0:
 		_stagger_left = maxf(_stagger_left - delta, 0.0)
 		var recovered: float = 1.0 - clampf(_stagger_left / (STAGGER_TIME * 0.5), 0.0, 1.0)
 		_animator.set_speed(lerpf(STAGGER_ANIM_SPEED, 1.0, recovered))
+
+
+## Свет факела: все видят, как спящий шевелится, а поднимает его хост.
+func _feel_torch(delta: float) -> void:
+	_torch_sense.tick(delta)
+	if state == State.SLEEPING:
+		if _animator.stir(_torch_sense.get_share()):
+			_voice.play_stir()
+	if _torch_sense.get_share() >= 1.0 and _hearing != null:
+		_hearing.wake()
 
 
 ## Дом, где враг живёт. null, если он на улице.

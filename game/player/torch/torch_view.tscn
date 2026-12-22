@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/player/weapon/models/weapon_model.gd" id="script"]
+[ext_resource type="PackedScene" path="res://game/player/weapon/hand.glb" id="hand"]
+[ext_resource type="Material" path="res://game/player/weapon/glove.tres" id="glove"]
+[ext_resource type="Material" path="res://game/player/weapon/sleeve.tres" id="sleeve"]
+[ext_resource type="Shader" path="res://game/player/torch/flame.gdshader" id="flame"]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.3, 0.19, 0.11, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="stick"]
+material = SubResource("wood")
+top_radius = 0.017
+bottom_radius = 0.013
+height = 0.3
+radial_segments = 7
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="rag"]
+albedo_color = Color(0.09, 0.06, 0.045, 1)
+emission_enabled = true
+emission = Color(0.9, 0.25, 0.05, 1)
+emission_energy_multiplier = 0.04
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="head"]
+material = SubResource("rag")
+top_radius = 0.034
+bottom_radius = 0.024
+height = 0.09
+radial_segments = 7
+rings = 1
+
+[sub_resource type="ShaderMaterial" id="fire"]
+resource_local_to_scene = true
+shader = ExtResource("flame")
+shader_parameter/z_clip = 0.2
+
+[sub_resource type="SphereMesh" id="flame_mesh"]
+material = SubResource("fire")
+radius = 1.0
+height = 2.0
+radial_segments = 18
+rings = 14
+
+[node name="TorchView" type="Node3D"]
+visible = false
+script = ExtResource("script")
+
+[node name="Stick" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+mesh = SubResource("stick")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+mesh = SubResource("head")
+
+[node name="Flame" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.27, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Flame"]
+transform = Transform3D(0.034, 0, 0, 0, 0.034, 0, 0, 0, 0.034, 0, -0.02, 0)
+cast_shadow = 0
+mesh = SubResource("flame_mesh")
+
+[node name="LeftHand" parent="." instance=ExtResource("hand")]
+transform = Transform3D(-1, 0, 0, 0, 0.57358, 0.81915, 0, -0.81915, 0.57358, 0, -0.01, 0)
+
+[node name="Glove" parent="LeftHand/Hand" index="0"]
+material_override = ExtResource("glove")
+
+[node name="Sleeve" parent="LeftHand/Hand" index="1"]
+material_override = ExtResource("sleeve")
+
+[editable path="LeftHand"]

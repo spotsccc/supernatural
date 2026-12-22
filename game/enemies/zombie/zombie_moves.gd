@@ -15,6 +15,7 @@ static func build(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	return {
 		&"move": poses.bake(HUNT_TIME, 18, true, _hunt),
 		&"sleep": poses.bake(SLEEP_TIME, 14, true, _sleep),
+		&"stir": poses.bake(EnemyAnimator.STIR_TIME, 24, false, _stir),
 		&"alert": poses.bake(EnemyGaze.RULES.look_period, 30, true, _alert),
 		&"wake": poses.bake(WAKE_TIME, 4, false, _wake),
 		&"leap": poses.bake(0.4, 4, false, _wake),
@@ -40,6 +41,15 @@ static func _stand(sway: float, breath: float, lift: float, yaw: float) -> Enemy
 
 static func _sleep(t: float) -> EnemyPoses.Pose:
 	return _stand(sin(t * TAU), sin(t * TAU * 2.0), 0.0, 0.0)
+
+
+## Свет в лицо: голова ползёт вверх рывками, дрожь растёт к самому пробуждению.
+static func _stir(t: float) -> EnemyPoses.Pose:
+	var shake: float = sin(t * TAU * 6.0) * t
+	var pose: EnemyPoses.Pose = _stand(shake * 1.5, shake, smoothstep(0.0, 1.0, t) * 0.8, 24.0 * sin(t * TAU * 1.5) * (1.0 - t))
+	pose.hands[0].y += 0.12 * t + 0.03 * shake
+	pose.hands[1].y += 0.05 * t - 0.03 * shake
+	return pose
 
 
 static func _alert(t: float) -> EnemyPoses.Pose:

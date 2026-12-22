@@ -32,8 +32,8 @@ var is_driven: bool = false
 
 # Эти два свойства хозяин рассылает через StateSync.
 @export var is_crouching: bool = false
-@export var is_flashlight_on: bool = false:
-	set = _set_flashlight
+@export var is_torch_lit: bool = false:
+	set = _set_torch
 
 ## Верно только у хозяина.
 var is_sprinting: bool = false
@@ -48,11 +48,11 @@ var _step_distance: float = 0.0
 @onready var pinger: Pinger = $Pinger
 @onready var spectator: Spectator = $Spectator
 @onready var salt_placer: SaltPlacer = $Head/Camera3D/SaltPlacer
+@onready var torch: HandTorch = $Torch
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _weapon: Weapon = $Head/Camera3D/Weapon
-@onready var _flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var _body: PlayerBody = $Body
 @onready var _collision: CollisionShape3D = $CollisionShape3D
 @onready var _capsule: CapsuleShape3D = _collision.shape as CapsuleShape3D
@@ -69,7 +69,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var is_mine: bool = is_local_human()
 	_camera.current = is_mine
-	_flashlight.shadow_caster_mask &= ~(PlayerBody.BODY_LAYER | WeaponModel.VIEW_LAYER)
+	torch.setup(_head, $Head/Camera3D/TorchHolder/TorchView, is_mine)
+	torch.is_lit = is_torch_lit
 	set_process_unhandled_input(is_mine)
 	if is_mine:
 		_hud.setup(self)
@@ -169,8 +170,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		interactor.stop_hold()
 	elif event.is_action_released(&"bandage"):
 		bandager.stop()
-	elif event.is_action_pressed(&"flashlight"):
-		is_flashlight_on = not is_flashlight_on
+	elif event.is_action_pressed(&"torch"):
+		is_torch_lit = not is_torch_lit
 	elif can_act():
 		_handle_action(event)
 
@@ -308,10 +309,10 @@ func _update_posture(delta: float) -> void:
 		_collision.position.y = height / 2.0
 
 
-func _set_flashlight(value: bool) -> void:
-	is_flashlight_on = value
+func _set_torch(value: bool) -> void:
+	is_torch_lit = value
 	if is_node_ready():
-		_flashlight.visible = value
+		torch.is_lit = value
 
 
 # ---------- Падение и смерть, у всех игроков ----------
@@ -328,7 +329,7 @@ func _on_revived() -> void:
 func _on_died() -> void:
 	interactor.stop_hold(false)
 	_weapon.visible = false
-	is_flashlight_on = false
+	is_torch_lit = false
 	velocity = Vector3.ZERO
 	dropper.drop_all()
 	# Тело остаётся лежать, но никому не мешает и врагам не стена.
