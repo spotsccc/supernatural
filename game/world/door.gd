@@ -8,6 +8,14 @@ const SWING_TIME: float = 0.45
 ## Как близко должен подойти бодрствующий враг, чтобы толкнуть дверь, в метрах.
 const PUSH_DISTANCE: float = 1.3
 const PUSH_CHECK_TIME: float = 0.25
+const OPEN_SOUNDS: Array[AudioStream] = [
+	preload("res://game/world/sounds/door_open_1.wav"), preload("res://game/world/sounds/door_open_2.wav"),
+	preload("res://game/world/sounds/door_open_3.wav"),
+]
+const CLOSE_SOUNDS: Array[AudioStream] = [
+	preload("res://game/world/sounds/door_close_1.wav"), preload("res://game/world/sounds/door_close_2.wav"),
+	preload("res://game/world/sounds/door_close_3.wav"),
+]
 
 @export var is_open: bool = false
 ## Ширина полотна: по ней считается середина проёма.
@@ -19,12 +27,17 @@ var is_broken: bool = false
 var _swing: float = 1.0
 var _check_left: float = 0.0
 var _tween: Tween
+var _sound := AudioStreamPlayer3D.new()
 
 @onready var _leaf: Node3D = $Leaf
 
 
 func _ready() -> void:
 	_leaf.rotation.y = OPEN_ANGLE * _swing if is_open else 0.0
+	_sound.position = Vector3(width * 0.5, 1.1, 0.0)
+	_sound.unit_size = 4.0
+	_sound.max_distance = 25.0
+	add_child(_sound)
 	set_physics_process(multiplayer.is_server())
 
 
@@ -83,3 +96,13 @@ func _set_open(open: bool, side: float) -> void:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(_leaf, ^"rotation:y", OPEN_ANGLE * _swing if open else 0.0, SWING_TIME)
+	if open:
+		_play(OPEN_SOUNDS)
+	else:
+		_tween.tween_callback(_play.bind(CLOSE_SOUNDS))  # хлопает, когда полотно дошло до косяка
+
+
+func _play(sounds: Array[AudioStream]) -> void:
+	_sound.stream = sounds.pick_random()
+	_sound.pitch_scale = randf_range(0.94, 1.06)
+	_sound.play()

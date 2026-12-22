@@ -6,6 +6,8 @@
 [ext_resource type="Shader" path="res://game/night/darkness.gdshader" id="shader"]
 [ext_resource type="Resource" path="res://game/night/night_stats.tres" id="stats"]
 [ext_resource type="Script" path="res://game/items/salt/salt_circle_spawner.gd" id="salt"]
+[ext_resource type="Script" path="res://game/night/night_wind.gd" id="wind"]
+[ext_resource type="AudioStream" path="res://game/night/sounds/wind_1.wav" id="wind_loop"]
 
 [sub_resource type="ShaderMaterial" id="overlay"]
 shader = ExtResource("shader")
@@ -55,3 +57,7 @@ theme_override_colors/font_color = Color(0.57, 0.8, 0.8, 1)
 theme_override_font_sizes/font_size = 26
 text = "Тьма убивает. Беги к церкви"
 horizontal_alignment = 1
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("wind_loop")
+script = ExtResource("wind")

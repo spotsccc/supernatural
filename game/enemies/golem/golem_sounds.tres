@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemySounds" format=3]
+
+[ext_resource type="Script" path="res://game/enemies/enemy_sounds.gd" id="script"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slap_1.wav" id="slap_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slap_2.wav" id="slap_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slap_3.wav" id="slap_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/attack_1.wav" id="attack_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/attack_2.wav" id="attack_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/attack_3.wav" id="attack_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/pain_1.wav" id="pain_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/pain_2.wav" id="pain_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/pain_3.wav" id="pain_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/death_1.wav" id="death_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/death_2.wav" id="death_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_1.wav" id="step_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_2.wav" id="step_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/step_3.wav" id="step_3"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_1.wav" id="slam_1"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_2.wav" id="slam_2"]
+[ext_resource type="AudioStream" path="res://game/enemies/golem/sounds/slam_3.wav" id="slam_3"]
+
+[resource]
+script = ExtResource("script")
+absorb = Array[AudioStream]([ExtResource("slap_1"), ExtResource("slap_2"), ExtResource("slap_3")])
+attack = Array[AudioStream]([ExtResource("attack_1"), ExtResource("attack_2"), ExtResource("attack_3")])
+pain = Array[AudioStream]([ExtResource("pain_1"), ExtResource("pain_2"), ExtResource("pain_3")])
+death = Array[AudioStream]([ExtResource("death_1"), ExtResource("death_2")])
+step = Array[AudioStream]([ExtResource("step_1"), ExtResource("step_2"), ExtResource("step_3")])
+slam = Array[AudioStream]([ExtResource("slam_1"), ExtResource("slam_2"), ExtResource("slam_3")])

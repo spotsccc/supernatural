@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://game/player/weapon/weapon_stats.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/weapon/models/chainsaw.tscn" id="m"]
 [ext_resource type="Resource" path="res://game/player/weapon/stats/chainsaw_empty.tres" id="e"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/saw_idle_1.wav" id="saw_idle_1"]
+[ext_resource type="AudioStream" path="res://game/player/weapon/fx/sounds/saw_cut_1.wav" id="saw_cut_1"]
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +22,5 @@ reload_time = 2.0
 fuel_capacity = 6.0
 empty_stats = ExtResource("e")
 model_scene = ExtResource("m")
+idle_loop = ExtResource("saw_idle_1")
+cut_loop = ExtResource("saw_cut_1")

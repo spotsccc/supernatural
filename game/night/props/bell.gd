@@ -11,6 +11,7 @@ const SWING_SPEED: float = 6.0
 
 var _swing_left: float = 0.0
 
+@onready var _sound: AudioStreamPlayer3D = $Sound
 @onready var _pivot: Node3D = $Pivot
 
 
@@ -46,4 +47,5 @@ func _interact(_player: Node3D) -> void:
 func _on_phase_changed(phase: RunState.Phase) -> void:
 	if phase == RunState.Phase.WAVE_1:
 		_swing_left = SWING_TIME
+		_sound.play()
 		set_process(true)

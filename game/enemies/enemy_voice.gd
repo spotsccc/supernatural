@@ -6,12 +6,14 @@ extends AudioStreamPlayer3D
 ## Пауза между вдохами спящего и между рыками настороженного, от и до, с.
 const BREATH_PAUSE := Vector2(0.2, 0.7)
 const GROWL_PAUSE := Vector2(1.5, 3.5)
+const MURMUR_PAUSE := Vector2(0.8, 2.5)
 
 var sounds: EnemySounds
 
-var _loop: Array[AudioStream] = []  # что повторять, пока враг спит или ворочается
+var _loop: Array[AudioStream] = []  # что повторять, пока враг спит, ворочается или бормочет
 var _pause: Vector2 = BREATH_PAUSE
 var _pause_timer := Timer.new()
+var _body := AudioStreamPlayer3D.new()  # шаги и удары о землю, чтобы они не обрывали голос
 var _breath: Array[AudioStream] = []  # свой храп у каждого, чтобы дом не дышал хором
 
 
@@ -21,6 +23,10 @@ func _ready() -> void:
 	_pause_timer.one_shot = true
 	_pause_timer.timeout.connect(_repeat)
 	add_child(_pause_timer)
+	_body.unit_size = 6.0
+	_body.max_distance = 60.0
+	_body.max_polyphony = 4
+	add_child(_body)
 	finished.connect(_wait_for_repeat)
 	if sounds != null and not sounds.breath.is_empty():
 		_breath = [sounds.breath.pick_random()]
@@ -47,6 +53,10 @@ func on_state(previous: Enemy.State, state: Enemy.State) -> void:
 		Enemy.State.HUNTING:
 			if previous == Enemy.State.WAKING:
 				_play_any(sounds.scream)
+			_loop = sounds.murmur
+			_pause = MURMUR_PAUSE
+			if not playing and not _loop.is_empty():
+				_pause_timer.start(randf_range(0.05, 1.0))
 		Enemy.State.DEAD:
 			_play_any(sounds.death)
 
@@ -77,6 +87,16 @@ func play_absorb() -> void:
 		_play_any(sounds.absorb)
 
 
+func play_step() -> void:
+	if sounds != null:
+		_play_on_body(sounds.step)
+
+
+func play_slam() -> void:
+	if sounds != null:
+		_play_on_body(sounds.slam)
+
+
 func _repeat() -> void:
 	if not _loop.is_empty():
 		_play_any(_loop)
@@ -88,3 +108,11 @@ func _play_any(streams: Array[AudioStream]) -> void:
 	stream = streams.pick_random()
 	pitch_scale = randf_range(0.94, 1.06)
 	play()
+
+
+func _play_on_body(streams: Array[AudioStream]) -> void:
+	if streams.is_empty():
+		return
+	_body.stream = streams.pick_random()
+	_body.pitch_scale = randf_range(0.95, 1.05)
+	_body.play()

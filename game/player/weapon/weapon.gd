@@ -30,6 +30,8 @@ const EQUIP_TIME: float = 0.3
 const HIT_SOUND_SCENE: PackedScene = preload("res://game/player/weapon/hit_sound.tscn")
 ## Пила трясёт камеру, пока режет: сколько тряски держать и как быстро она пропадает без цели.
 const SAW_SHAKE: float = 0.42
+## Какую долю времени рука несёт патрон до щелчка.
+const SHELL_MOMENT: float = 0.6
 const SAW_CUT_TIME: float = 0.16
 ## Базовые жёсткость и затухание пружин. Их меняет WeaponStats.recoil_tempo.
 const SPRING_POSITION: Vector2 = Vector2(260.0, 20.0)
@@ -79,6 +81,7 @@ var _bullet_holes: Array[Node3D] = []
 var _spread: float = 0.0  # добавка к разбросу от серии выстрелов, в градусах
 var _shake: float = 0.0
 var _shown_stage: Stage = Stage.BASIC
+var _shell_tween: Tween  # щелчки патронов, пока их вставляют по одному
 var _kick_position: RecoilSpring = RecoilSpring.new(SPRING_POSITION.x, SPRING_POSITION.y)
 var _kick_rotation: RecoilSpring = RecoilSpring.new(SPRING_ROTATION.x, SPRING_ROTATION.y)
 var _kick_camera: RecoilSpring = RecoilSpring.new(SPRING_CAMERA.x, SPRING_CAMERA.y)
@@ -525,6 +528,8 @@ func _show_strike(mark: Array) -> void:
 	_kick_springs()
 	if _show_mark(mark, false):
 		_play_action(stats.strike_sounds)
+	else:
+		_play_hits([mark])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -541,13 +546,27 @@ func _show_cut() -> void:
 @rpc("authority", "call_local", "reliable")
 func _show_reload(is_on: bool) -> void:
 	is_reloading = is_on
+	if _shell_tween != null:
+		_shell_tween.kill()
 	var stack: ItemStack = get_held_stack()
 	if not is_on or stack == null or not Arsenal.BY_ITEM.has(stack.id):
 		_model.stop_reload()
 		return
 	var full: WeaponStats = Arsenal.BY_ITEM[stack.id]  # у пустой пилы stats — это дубинка
 	_model.play_reload(full.reload_time, full.reloads_one_by_one)
-	_play_action(full.reload_sounds)
+	if full.reloads_one_by_one:
+		_play_shells(full)
+	else:
+		_play_action(full.reload_sounds)
+
+
+## Щелчок на каждый патрон, в такт левой руке. Замолкает, когда перезарядка кончилась или её прервали.
+func _play_shells(full: WeaponStats) -> void:
+	var insert_time: float = full.reload_time * SHELL_MOMENT
+	_shell_tween = create_tween().set_loops()
+	_shell_tween.tween_interval(insert_time)
+	_shell_tween.tween_callback(_play_action.bind(full.reload_sounds))
+	_shell_tween.tween_interval(full.reload_time - insert_time)
 
 
 ## След на мире. Кровь и раны на врагах рисуют сами враги. Возвращает true, если попали в мир.
@@ -603,7 +622,9 @@ func _play_hits(marks: Array) -> void:
 	var heard: Dictionary[Node, Hitbox] = {}
 	for mark: Array in marks:
 		var hitbox: Hitbox = get_node_or_null(mark[0]) as Hitbox
-		if hitbox != null and (not heard.has(hitbox.owner_enemy) or hitbox.group == Hitbox.Group.HEAD):
+		if hitbox == null or hitbox.absorbs(stats.source):
+			continue
+		if not heard.has(hitbox.owner_enemy) or hitbox.group == Hitbox.Group.HEAD:
 			heard[hitbox.owner_enemy] = hitbox
 	for hitbox: Hitbox in heard.values():
 		var sound: AudioStream = stats.body_hit_sound

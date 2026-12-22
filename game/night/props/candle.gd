@@ -6,6 +6,10 @@ const LIGHT_ENERGY: float = 1.1
 ## Насколько сильно дрожит пламя в покое и когда свечу гасят.
 const CALM_FLICKER: float = 0.08
 const THREAT_FLICKER: float = 0.55
+const OUT_SOUNDS: Array[AudioStream] = [
+	preload("res://game/night/sounds/candle_out_1.wav"), preload("res://game/night/sounds/candle_out_2.wav"),
+	preload("res://game/night/sounds/candle_out_3.wav"),
+]
 
 var _altar: Altar
 var _index: int = 0
@@ -13,6 +17,7 @@ var _is_lit: bool = false
 var _is_threatened: bool = false
 var _time: float = 0.0
 
+@onready var _sound: AudioStreamPlayer3D = $OutSound
 @onready var _flame: Node3D = $Flame
 @onready var _light: OmniLight3D = $Flame/Light
 
@@ -31,6 +36,9 @@ func show_state(is_lit: bool, is_threatened: bool) -> bool:
 	_is_lit = is_lit
 	_is_threatened = is_threatened
 	_flame.visible = is_lit
+	if has_changed and not is_lit:
+		_sound.stream = OUT_SOUNDS.pick_random()
+		_sound.play()
 	return has_changed
 
 
