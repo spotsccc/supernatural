@@ -5,7 +5,7 @@ extends Node3D
 ## Код выхода 1, если что-то не сошлось.
 
 const S := Enemy.State
-const AXE_DAMAGE: float = 60.0
+const AXE_DAMAGE: float = 34.0
 
 
 ## Игрок для врагов: лежит в группе players, считает полученный урон.
@@ -39,10 +39,9 @@ func _ready() -> void:
 	NoiseBus.noise_made.connect(func(noise: NoiseEvent) -> void:
 		_screams += int(noise.kind == NoiseEvent.Kind.SCREAM))
 	for test: Callable in [
-		_test_three_quiet_kills, _test_chain, _test_merge_and_calm, _test_loud_shot,
-		_test_quiet_kill_while_waking, _test_wound_wakes, _test_hunt_and_attack, _test_threshold,
+		_test_quiet_kill, _test_chain, _test_look_around, _test_perch, _test_merge_and_calm, _test_loud_shot, _test_hunt_and_attack, _test_threshold,
 		_test_hunting_calm, _test_ghoul, _test_night, _test_knock_and_death, _test_death_before_health,
-		_test_scream_moment, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
+		_test_instant_rush, _test_deaths, _test_shotgun_throw, _test_snuff, _test_voice,
 	]:
 		await _start()
 		await test.call()
@@ -50,42 +49,99 @@ func _ready() -> void:
 	get_tree().quit(mini(_failed, 1))
 
 
-## Трое с топорами одновременно бьют трёх спящих в голову. Четвёртый только настораживается.
-func _test_three_quiet_kills() -> void:
-	var victims: Array[WalkingEnemy] = [
-		_zombie(Vector3(-3.5, 0, -3)), _zombie(Vector3(-1.5, 0, -3)), _zombie(Vector3(-2.5, 0, -0.5))]
-	var neighbor: WalkingEnemy = _zombie(Vector3(-1.5, 0, 2.5))
+## Трое бьют одного спящего топорами почти одновременно: он умирает, не успев закричать.
+## Одному так не убить: после первого удара враг бросается.
+func _test_quiet_kill() -> void:
+	var victim: WalkingEnemy = _zombie(Vector3(-3.5, 0, -3))
+	var neighbor: WalkingEnemy = _zombie(Vector3(-2.5, 0, 1.0))
 	for i: int in 3:
-		_axe(victims[i], "Head")
-		await _wait(0.25)  # люди не попадают кадр в кадр
-	for victim: WalkingEnemy in victims:
-		_check("спящий убит одним ударом в голову", victim.state, S.DEAD)
-	await _wait(3.0)
-	_check("сосед только насторожен", neighbor.state, S.ALERTED)
+		_axe(victim, ["Head", "Chest", "LeftShin"][i])
+		await _wait(0.1)  # люди не попадают кадр в кадр
+	_check("три удара убивают зомби", victim.state, S.DEAD)
+	await _wait(2.0)
+	_check("сосед только осматривается", neighbor.state, S.ALERTED)
 	_check("никто не закричал", _screams, 0)
 	await _wait(20.0)
 	_check("сосед снова спит", neighbor.state, S.SLEEPING)
+	var lonely: WalkingEnemy = _zombie(Vector3(-3.5, 0, -3))
+	_axe(lonely, "Head")
+	_check("удар в голову не убивает", [lonely.state, lonely.health], [S.WAKING, 66])
+	await _wait(0.4)
+	_check("и он сразу бросается", [lonely.state, _screams], [S.HUNTING, 1])
 
 
-## Два шума подряд будят ближнего, его крик будит второго, крик второго — третьего.
+## Два шума подряд поднимают ближнего, его крик заставляет открыть глаза остальных.
 func _test_chain() -> void:
 	var near: WalkingEnemy = _zombie(Vector3(-3.0, 0, -3))
 	var middle: WalkingEnemy = _zombie(Vector3(-1.0, 0, 0.5))
 	var far: WalkingEnemy = _zombie(Vector3(-0.5, 0, 3))
 	NoiseBus.report(NoiseEvent.Kind.MELEE, Vector3(-3.0, 1.0, -2.0))
 	await _wait(0.1)
-	_check("первый шум настораживает двоих", [near.state, middle.state, far.state], [S.ALERTED, S.ALERTED, S.SLEEPING])
+	_check("на первый шум двое открывают глаза", [near.state, middle.state, far.state], [S.ALERTED, S.ALERTED, S.SLEEPING])
 	await _wait(1.1)
 	NoiseBus.report(NoiseEvent.Kind.STEP, Vector3(-3.0, 1.0, -2.0))
 	await _wait(0.1)
-	_check("второй шум будит ближнего", [near.state, middle.state], [S.WAKING, S.ALERTED])
-	await _wait(1.8)
-	_check("2 секунды ещё не прошли", [near.state, _screams], [S.WAKING, 0])
-	await _wait(0.3)
-	_check("крик будит второго", [near.state, middle.state, _screams], [S.HUNTING, S.WAKING, 1])
-	_check("дальний насторожился от крика", far.state, S.ALERTED)
-	await _wait(4.5)
-	_check("проснулся весь дом", [near.state, middle.state, far.state, _screams], [S.HUNTING, S.HUNTING, S.HUNTING, 3])
+	_check("второй шум поднимает ближнего", [near.state, middle.state], [S.WAKING, S.ALERTED])
+	await _wait(0.8)
+	_check("крик поднимает второго, а третий открыл глаза", [near.state, middle.state, far.state], [S.HUNTING, S.HUNTING, S.ALERTED])
+	await _wait(1.0)
+	NoiseBus.report(NoiseEvent.Kind.RUN, Vector3(-1.0, 1.0, 1.5))
+	await _wait(0.4)
+	_check("бег мимо поднимает последнего", [far.state, _screams], [S.HUNTING, 3])
+
+
+## Открыл глаза: сначала никого не видит, потом водит головой и бросается на того, кого увидел.
+func _test_look_around() -> void:
+	for scene: PackedScene in [EnemyArena.ZOMBIE, EnemyArena.GHOUL]:
+		# Смотрит в +Z. Один игрок сбоку, другой за перегородкой.
+		var enemy: WalkingEnemy = _arena.spawn(scene, Vector3(-3, 0, -3), S.SLEEPING)
+		var hidden: FakePlayer = _player(Vector3(3.5, 0, -3))
+		await _wait(1.0)
+		NoiseBus.report(NoiseEvent.Kind.STEP, enemy.global_position + Vector3.UP)
+		await _wait(6.0)
+		_check("сквозь стену не видит", enemy.state, S.ALERTED)
+		hidden.queue_free()
+		enemy.queue_free()
+		enemy = _arena.spawn(scene, Vector3(-3, 0, -3), S.SLEEPING)
+		var player: FakePlayer = _player(Vector3(-0.5, 0, -2.6))
+		await _wait(2.0)
+		_check("спящий не видит стоящего рядом", enemy.state, S.SLEEPING)
+		NoiseBus.report(NoiseEvent.Kind.STEP, enemy.global_position + Vector3.UP)
+		await _wait(0.5)
+		_check("первые полсекунды только открывает глаза", enemy.state, S.ALERTED)
+		var start: Vector3 = enemy.global_position
+		await _wait(1.5)
+		_check("повернул голову, увидел и бежит", [enemy.state, _flat(enemy.global_position, start) > 0.5], [S.HUNTING, true])
+		player.queue_free()
+		enemy.queue_free()
+		await _wait(0.1)
+	var blind: WalkingEnemy = _zombie(Vector3(-3, 0, -2))
+	_player(Vector3(-3, 0, -3.4))
+	NoiseBus.report(NoiseEvent.Kind.STEP, blind.global_position + Vector3.UP)
+	await _wait(6.0)
+	_check("того, кто стоит за спиной, не видит", blind.state, S.ALERTED)
+
+
+## Вурдалак спит на шкафу и спрыгивает к жертве.
+func _test_perch() -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(1.3, 2.06, 0.5)
+	body.add_child(shape)
+	body.position = Vector3(-3, 1.03, -3.7)
+	_arena.add_child(body)
+	var enemy: WalkingEnemy = _arena.spawn(EnemyArena.GHOUL, Vector3(-3, 2.06, -3.7), S.SLEEPING)
+	var player: FakePlayer = _player(Vector3(-2.5, 0, 0))
+	await _wait(1.0)
+	_check_near("сидит на шкафу", enemy.global_position.y, 2.06, 0.02)
+	NoiseBus.report(NoiseEvent.Kind.REVOLVER, Vector3(-2.5, 1.0, 0.0))
+	await _wait(0.45)
+	_check("в прыжке", _anim(enemy).current_animation, "attack_leap")
+	await _wait(0.5)
+	_check_near("спрыгнул на пол", enemy.global_position.y, 0.0, 0.1)
+	await _wait(1.5)
+	_check("и дерётся", player.hits > 0, true)
 
 
 func _test_merge_and_calm() -> void:
@@ -107,29 +163,14 @@ func _test_loud_shot() -> void:
 	_check("выстрел рядом будит сразу, далеко настораживает", [near.state, far.state], [S.WAKING, S.ALERTED])
 
 
-func _test_quiet_kill_while_waking() -> void:
-	var enemy: WalkingEnemy = _zombie(Vector3(-3, 0, -3))
-	NoiseBus.report(NoiseEvent.Kind.REVOLVER, Vector3(-3, 1, -1))
-	await _wait(1.5)
-	_axe(enemy, "Head")
-	await _wait(2.0)
-	_check("убит до крика", [enemy.state, _screams], [S.DEAD, 0])
-
-
-func _test_wound_wakes() -> void:
-	var enemy: WalkingEnemy = _zombie(Vector3(-3, 0, -3))
-	_axe(enemy, "Chest")
-	_check("раненый просыпается", [enemy.state, enemy.health], [S.WAKING, 40])
-
-
 func _test_hunt_and_attack() -> void:
 	var enemy: WalkingEnemy = _zombie(Vector3(3.5, 0, -3))
 	var player: FakePlayer = _player(Vector3(-3.5, 0, -3))
 	enemy.state = S.HUNTING
-	await _wait(1.8)
+	await _wait(0.4)
 	var start: Vector3 = enemy.global_position
 	await _wait(1.0)
-	_check_near("скорость зомби 2,5 м/с", start.distance_to(enemy.global_position), 2.5, 0.4)
+	_check_near("скорость зомби 4,5 м/с", start.distance_to(enemy.global_position), 4.5, 0.5)
 	await _wait(5.0)
 	_check("обошёл перегородку через проём", enemy.global_position.distance_to(player.global_position) < 1.7, true)
 	player.hits = 0
@@ -201,7 +242,7 @@ func _test_ghoul() -> void:
 		await _wait(0.1)
 		widest = maxf(widest, absf(enemy.global_position.x))
 	_check("вурдалак петляет", widest > 0.3, true)
-	_check_near("и быстро приближается", start - enemy.global_position.z, 5.0, 1.0)
+	_check_near("и быстро приближается", start - enemy.global_position.z, 5.8, 1.0)
 	var player: FakePlayer = _player(Vector3(3, 0, 8))
 	await _wait(1.5)
 	player.hits = 0
@@ -230,8 +271,8 @@ func _test_night() -> void:
 	enemy.start_night(altar)
 	await _wait(3.0)
 	_check("гонится ещё 6 с", _flat(enemy.global_position, altar) > 4.0, true)
-	player.global_position = Vector3(-14, 0, -8)
-	await _wait(12.0)
+	player.global_position = Vector3(-40, 0, -40)
+	await _wait(16.0)
 	_check("вернулся к алтарю", _flat(enemy.global_position, altar) < 2.2, true)
 	player.global_position = altar + Vector3(-7, 0, 0)
 	var info := DamageInfo.create(10.0, DamageInfo.Source.REVOLVER, enemy.global_position + Vector3.UP, Vector3.RIGHT)
@@ -254,32 +295,20 @@ func _test_knock_and_death() -> void:
 	_check("труп стал тряпичной куклой", (enemy.get_node(^"Body") as ZombieBody).is_ragdoll(), true)
 
 
-## Вурдалак открывает рот ровно тогда, когда крик слышит дом. Зомби на месте не кричит, а сразу бежит.
-func _test_scream_moment() -> void:
-	var ghoul: WalkingEnemy = await _wake_up(EnemyArena.GHOUL)
-	_check_near("крик попал в анимацию", _anim(ghoul).current_animation_position, Ghoul.SCREAM_AT, 0.05)
-	await _wait(0.2)
-	_check("крик доигрывает", _anim(ghoul).current_animation, "wake")
-	ghoul.queue_free()
+## Никаких подъёмов и криков на месте: через треть секунды после выстрела враг уже бежит.
+func _test_instant_rush() -> void:
 	_player(Vector3(3, 0, 2))
-	var zombie: WalkingEnemy = await _wake_up(EnemyArena.ZOMBIE)
-	var start: Vector3 = zombie.global_position
-	await _wait(0.5)
-	_check("зомби сразу побежал", _flat(zombie.global_position, start) > 0.8, true)
-	_check("без крика на месте", _anim(zombie).current_animation, "built/move")
-
-
-func _wake_up(scene: PackedScene) -> WalkingEnemy:
-	var enemy: WalkingEnemy = _arena.spawn(scene, Vector3(-3, 0, -2), S.SLEEPING)
-	await _wait(0.1)
-	NoiseBus.report(NoiseEvent.Kind.REVOLVER, Vector3(-3, 1, -1))
-	await _wait(0.1)
-	if enemy is Zombie:
+	for scene: PackedScene in [EnemyArena.ZOMBIE, EnemyArena.GHOUL]:
+		var enemy: WalkingEnemy = _arena.spawn(scene, Vector3(-3, 0, -2), S.SLEEPING)
+		await _wait(0.1)
+		_check("спит в новой позе", _anim(enemy).current_animation, "built/sleep")
+		NoiseBus.report(NoiseEvent.Kind.REVOLVER, Vector3(-3, 1, -1))
+		var start: Vector3 = enemy.global_position
+		await _wait(0.9)
+		_check("сразу побежал", _flat(enemy.global_position, start) > 1.5, true)
 		var voice: EnemyVoice = enemy.find_children("*", "EnemyVoice", true, false)[0]
-		_check("просыпаясь, ворчит", voice.playing and voice.stream in enemy.sounds.growl, true)
-	while enemy.state == S.WAKING:
-		await get_tree().physics_frame
-	return enemy
+		_check("кричит на бегу", voice.stream in enemy.sounds.scream, true)
+		enemy.queue_free()
 
 
 ## Как падает: на бегу вперёд, от выстрела в лицо на спину, у стены, во сне и от дробовика — куклой.
@@ -416,7 +445,7 @@ func _player(at: Vector3) -> FakePlayer:
 
 ## Удар топором: урон через хитбокс и шум удара, как у настоящего оружия.
 func _axe(enemy: WalkingEnemy, part: String) -> void:
-	_hit(enemy, part, AXE_DAMAGE, DamageInfo.Source.AXE)
+	_hit(enemy, part, AXE_DAMAGE, DamageInfo.Source.AXE, false)
 	NoiseBus.report(NoiseEvent.Kind.MELEE, enemy.global_position + Vector3.UP)
 
 
@@ -424,9 +453,11 @@ func _revolver(enemy: WalkingEnemy, part: String) -> void:
 	_hit(enemy, part, 25.0, DamageInfo.Source.REVOLVER)
 
 
-func _hit(enemy: WalkingEnemy, part: String, amount: float, source: DamageInfo.Source) -> void:
+func _hit(enemy: WalkingEnemy, part: String, amount: float, source: DamageInfo.Source, uses_multipliers: bool = true) -> void:
 	var hitbox: Hitbox = enemy.find_child("Hitbox_" + part, true, false).get_node(^"Box")
-	hitbox.apply_damage(DamageInfo.create(amount, source, hitbox.global_position, Vector3.FORWARD))
+	var info := DamageInfo.create(amount, source, hitbox.global_position, Vector3.FORWARD)
+	info.uses_multipliers = uses_multipliers
+	hitbox.apply_damage(info)
 
 
 func _wait(seconds: float) -> void:

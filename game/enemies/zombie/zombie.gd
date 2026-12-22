@@ -1,6 +1,6 @@
 class_name Zombie
 extends WalkingEnemy
-## Зомби: медленный, идёт прямо. Сон, погоня и урон — в WalkingEnemy.
+## Зомби: бежит прямо, спит стоя. Сон, погоня и урон — в WalkingEnemy.
 ## Режим съёмки: если задан move_distance, зомби ни на кого не нападает, а бродит туда-сюда
 ## вдоль своей оси X одной из старых походок. Так работают сцены *_showcase и zombie_hit_test.
 
@@ -11,9 +11,6 @@ const WALKS: Dictionary = {
 	&"walk_frankenstein": 0.55,
 	&"walk_injured": 0.45,
 }
-## На какой секунде анимации wake зомби уже стоит. Дальше в ней безумный крик на месте, его не показываем:
-## Ivan решил, что зомби растерянно приходит в себя, а кричать может только на бегу.
-const RISEN_AT: float = 2.2
 const KNOCK_RETURN: float = 0.2  # как быстро в режиме съёмки возвращается на свою линию, м/с
 
 ## Режим съёмки: насколько уходит в каждую сторону от точки появления, в метрах. 0 — обычный враг.
@@ -59,9 +56,10 @@ func _physics_process(delta: float) -> void:
 func _create_animator(player: AnimationPlayer, skeleton: Skeleton3D) -> EnemyAnimator:
 	var animator := EnemyAnimator.new(player, skeleton)
 	animator.move_speed = ZombieMoves.HUNT_SPEED
-	animator.scream_at = RISEN_AT
-	animator.is_scream_in_place = false
 	animator.use(&"attack", &"attack_hook")
+	# В модели он спит лёжа и встаёт две секунды. Нам нужно, чтобы стоял и бросался сразу.
+	for role: StringName in [&"sleep", &"alert", &"wake", &"leap"]:
+		animator.use(role, StringName("%s/%s" % [EnemyAnimator.BUILT, role]))
 	animator.add_built(&"zombie", ZombieMoves.build.bind(player, skeleton))
 	return animator
 

@@ -6,7 +6,7 @@ extends RefCounted
 const WALL_MASK: int = 1
 const BODY_HEIGHT: float = 1.0
 const AIM_META: StringName = &"bot_aim"
-## Спящий лежит, а насторожен или нет, для тишины неважно: оба ещё не проснулись.
+## Спит или осматривается, для тишины неважно: оба ещё никого не заметили.
 const NOT_AWAKE: Array[Enemy.State] = [Enemy.State.SLEEPING, Enemy.State.ALERTED]
 
 var _player: Player
@@ -37,9 +37,9 @@ func would_wake(kind: NoiseEvent.Kind, point: Vector3, margin: float = 0.0) -> b
 	if noise.house == null:
 		return false
 	for enemy: Enemy in _get_enemies():
-		if enemy.state not in NOT_AWAKE:
+		if enemy.state not in NOT_AWAKE or enemy is not WalkingEnemy:
 			continue
-		var ear: Vector3 = enemy.global_position + Vector3.UP * EnemyHearing.EAR_HEIGHT
+		var ear: Vector3 = EnemyHearing.ear_of(enemy as WalkingEnemy)
 		if noise.is_heard_at(ear, House.find_at(_player.get_tree(), ear), NoiseBus.TABLE):
 			return true
 	return false
